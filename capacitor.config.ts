@@ -5,7 +5,12 @@ const config: CapacitorConfig = {
   appName: 'Huda Uni',
   webDir: 'out',
   server: {
-    androidScheme: 'https'
+    // অ্যাপ এখন সরাসরি ওয়েবসাইট থেকে চলে: সাইট আপডেট করলেই অ্যাপে আপডেট চলে আসে
+    url: 'https://hudauni.vercel.app',
+    androidScheme: 'https',
+    // ইন্টারনেট না থাকলে এই পেজ দেখাবে (android-fallback/index.html)
+    errorPath: 'offline.html',
+    allowNavigation: ['hudauni.vercel.app']
   },
   plugins: {
     GoogleAuth: {

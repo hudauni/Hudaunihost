@@ -19,6 +19,14 @@ const PrayerTimeCircle = dynamic(() => import('@/components/PrayerTimeCircle'), 
   loading: () => <div className="w-[150px] h-[150px] rounded-full bg-white/5 animate-pulse flex items-center justify-center text-[10px] text-white/20">Loading Times...</div>
 });
 
+// /shirq এবং বাইরের (https) লিংক সাধারণ লিংক হিসেবে পুরো পেজ লোড করে খুলবে
+function MenuLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  if (/^https?:\/\//i.test(href) || href.startsWith('/shirq')) {
+    return <a href={href} className={className}>{children}</a>;
+  }
+  return <Link href={href} className={className}>{children}</Link>;
+}
+
 export default function HomePage() {
   const [mounted, setMounted] = useState(false);
   const { user, userData, loading: authLoading } = useAuth();
@@ -243,13 +251,13 @@ export default function HomePage() {
                     const isHierarchy = item.type === 'hierarchy';
                     const href = isHierarchy ? `/explore/category/?id=${item.id}` : (item.href.endsWith('/') ? item.href : `${item.href}/`);
                     return (
-                      <Link
+                      <MenuLink
                         key={item.id}
                         href={href}
                         className="relative w-full max-w-[320px] py-3 px-6 bg-white/5 backdrop-blur-xl rounded-full flex items-center justify-between border border-white/10 shadow-lg active:scale-95 transition-all flex-shrink-0"
                       >
                         <span className="text-white text-[14px] font-bold tracking-wide flex-1 text-center font-bengali">{item.title}</span>
-                      </Link>
+                      </MenuLink>
                     );
                   })}
 
@@ -349,13 +357,13 @@ export default function HomePage() {
               <h3 className="text-white/40 text-xs font-bold uppercase tracking-[0.3em] mb-6 pl-4 border-l-2 border-emerald-500 flex-shrink-0">Academic Navigation</h3>
               <div className="flex flex-col space-y-4 overflow-y-auto pr-6 custom-scrollbar pb-10">
                 {menuItems.map((item) => (
-                  <Link
+                  <MenuLink
                     key={item.id}
                     href={item.href.endsWith('/') ? item.href : `${item.href}/`}
                     className="group relative w-full py-5 px-8 bg-white/[0.05] backdrop-blur-3xl rounded-full flex items-center justify-center transition-all duration-300 border border-white/10 shadow-2xl hover:bg-white/[0.08] hover:translate-x-2 flex-shrink-0"
                   >
                     <span className="text-white text-xl font-bold tracking-wide group-hover:text-emerald-400 transition-colors font-bengali">{item.title}</span>
-                  </Link>
+                  </MenuLink>
                 ))}
 
                 {isDesktop && promoVideos.map((video) => (

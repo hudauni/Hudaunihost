@@ -88,6 +88,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
 table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
 table.t td.r,table.t th.r{text-align:right;white-space:nowrap}
 .bad{color:var(--warn);font-weight:600}.good{color:var(--low);font-weight:600}
+#nbar{display:none;background:var(--brand);color:#fff;text-align:center;padding:10px;text-decoration:none;font-weight:600;position:sticky;top:0;z-index:40}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:50;color:#fff;font-weight:600}
 #busy.on{display:flex}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:10px;z-index:60;display:none;max-width:90vw;font-size:15px}
@@ -100,6 +101,7 @@ table.t td.r,table.t th.r{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
+<a id="nbar" href="/">← হুদা ইউনির হোমে ফিরুন</a>
 <div class="wrap"><div id="app"></div></div>
 <div id="busy">অপেক্ষা করুন...</div><div id="toast"></div>
 <div id="ov"><div class="in" id="ovin"></div></div>
@@ -664,6 +666,14 @@ document.addEventListener('input',e=>{
   const m=monthOf(S,UI.mk),dr=DR[m.monthKey+'|'+UI.day];if(!dr)return;
   if(el.dataset.draft==='num'){dr.values[+el.dataset.i]=Math.max(0,Number(en(el.value))||0);refreshStats()}
   else dr.note=el.value});
+
+// ---------- অ্যাপের ভেতরে চললে ----------
+(function(){try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){
+  $('#nbar').style.display='block';
+  const A=C.Plugins&&C.Plugins.App;
+  if(A&&A.addListener)A.addListener('backButton',()=>{
+    if($('#ov').classList.contains('on')){$('#ov').classList.remove('on');return}
+    location.href='/'})}}catch(e){}})();
 
 // ---------- boot ----------
 (async function(){
