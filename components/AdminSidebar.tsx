@@ -20,7 +20,8 @@ import {
   CircleDot,
   ShoppingBag,
   Package,
-  Bell
+  Bell,
+  MessageCircle
 } from 'lucide-react';
 
 const menuItems = [
@@ -47,6 +48,7 @@ const menuItems = [
   { name: 'আল কুরআন', href: '/admin/quran', icon: BookOpen },
   { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'নোটিফিকেশন', href: '/admin/notifications', icon: Bell },
+  { name: 'ইনভাইটেশন ও গ্রুপ', href: '/admin/invite', icon: MessageCircle },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 

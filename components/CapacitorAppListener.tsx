@@ -12,9 +12,15 @@ export default function CapacitorAppListener() {
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
       const handleBackButton = () => {
+        // জয়েন ডায়ালগ খোলা থাকলে: অ্যাপ বন্ধ না করে শুধু ডায়ালগ বন্ধ হবে
+        if ((window as any).__hudaJoinOpen) {
+          window.dispatchEvent(new Event('huda:join-back'));
+          return;
+        }
+
         // Paths where pressing back should exit the app instead of navigating back
         const exitPaths = ['/', '/login'];
-        
+
         if (exitPaths.includes(pathname)) {
           CapacitorApp.exitApp();
         } else {
