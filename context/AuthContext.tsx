@@ -133,6 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await signInWithCredential(auth, credential);
         }
       } else {
+        // প্রতিবার অ্যাকাউন্ট বাছাইয়ের তালিকা দেখাবে
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
         await signInWithPopup(auth, googleProvider);
       }
     } catch (error: any) {
@@ -146,6 +148,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async (redirectPath?: string) => {
     await signOut(auth);
+
+    // Google-এর মনে-রাখা অ্যাকাউন্টও সাইন-আউট করা, যাতে পরের লগইনে অ্যাকাউন্টের তালিকা আসে
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const { GoogleAuth } = await import('@codetrix-studio/capacitor-google-auth');
+        await GoogleAuth.signOut();
+      } catch (e) {
+        console.warn('Google signOut failed', e);
+      }
+    }
+
+    // আগের অ্যাকাউন্টের তথ্য যেন অন্য অ্যাকাউন্টে মিশে না যায়
+    try { localStorage.removeItem('cached_associate_id'); } catch (e) {}
+
     router.push(redirectPath || '/login');
   };
 
