@@ -138,12 +138,15 @@ const ITEMS=[
 ['সামষ্টিক দায়িত্ব','t',20,4,'সামষ্টিক জীবনের হুকুমের তালিকার সব দায়িত্ব যথাযথভাবে পালন করা। সবগুলো পালিত হলে ✓ দিন।'],
 ['করণীয় কাজ (সম্পন্ন সংখ্যা)','a',30,5,'করণীয় কাজের তালিকা থেকে আজ যতটি কাজ সম্পন্ন (✓) করা হয়েছে, তার সংখ্যা স্বয়ংক্রিয়ভাবে গণনা হয়।'],
 ['দোয়ার তালিকা (নতুন সংখ্যা)','a',30,6,'আজ দোয়ার তালিকায় যতটি প্রত্যাশা লেখা হয়েছে, তার সংখ্যা স্বয়ংক্রিয়ভাবে গণনা হয়।'],
-['আহলদের রিপোর্ট তদারকি (জন)','n',20,7,'পরিচিতদের কাছে আল্লাহর নিদর্শন উপস্থাপন করে ইসলামে প্রবেশের আহ্বান, তাঁদের হুদা ইউনির অ্যাপ ও রিপোর্টের সাথে পরিচয় করানো ও প্রতিদিন তাঁদের রিপোর্ট তদারকি। আজ যতজনের রিপোর্ট তদারকি করা হয়েছে, সংখ্যা লিখুন।'],
+['আজ কতজনকে ইসলামের পথে, আল্লাহর পথে আহ্বান করা হয়েছে? (হুদা ইউনির নির্ধারিত ইনভাইটেশন মেসেজ পাঠানোর মাধ্যমে)','n',20,7,'প্রতিদিন হুদা ইউনির নির্ধারিত ইনভাইটেশন মেসেজটি সোশ্যাল মিডিয়া (ফেসবুক, হোয়াটসঅ্যাপ, মেসেঞ্জার ইত্যাদি) ও অন্যান্য মাধ্যমে পরিচিত-অপরিচিতদের কাছে পাঠান। এই মেসেজে হুদা ইউনির হোয়াটসঅ্যাপ গ্রুপে যুক্ত হওয়া, অ্যাপ ইনস্টল করা, ক্লাসে অংশ নেওয়া ও নিয়মিত রিপোর্ট দেওয়ার আহ্বান আছে। আপনার পাঠানো মেসেজের ওসিলায় কেউ ইসলামের পথে এলে তা আপনার জন্য সাদাকায়ে জারিয়াহ হতে পারে, ইনশাআল্লাহ। আজ যতজনকে মেসেজ পাঠিয়েছেন, সেই সংখ্যা লিখুন। যাঁদের ব্যক্তিগতভাবে সহায়তা করছেন বা দায়িত্ব নিয়েছেন, তাঁদের নাম "আহলদের তালিকা"-য় যুক্ত করুন।'],
 ['নিদর্শনের তালিকা (নতুন সংখ্যা)','a',20,8,'আল্লাহর কোনো নিদর্শন বা বিশেষ উপলব্ধি (সত্য স্বপ্ন, দোয়ার ফল, ইলহাম, কুরআন থেকে প্রাপ্ত উপলব্ধি, সার্বজনীন নিদর্শন) নিদর্শনের তালিকায় লিখুন। আজ যতটি লেখা হয়েছে, তার সংখ্যা স্বয়ংক্রিয়ভাবে গণনা হয়।'],
 ['স্মরণিকা','t',25,0,'প্রতিদিন হুদা ইউনির অ্যাপ থেকে ন্যূনতম একবার স্মরণিকা অডিও ট্র্যাক শোনা।'],
 ['পরামর্শ (নতুন সংখ্যা)','a',20,9,'আসরের পর দায়িত্বশীলের কাছে রিপোর্ট জমা দিয়ে প্রয়োজনীয় পরামর্শ নিন এবং পরামর্শগুলো আপনার পরামর্শের তালিকায় যুক্ত করুন। আজ যতটি যুক্ত হয়েছে, তার সংখ্যা স্বয়ংক্রিয়ভাবে গণনা হয়।'],
 ['রিপোর্ট জমা','o',20,0,'নিজের রিপোর্টের দিনেই রিপোর্ট সংরক্ষণ করলে এই ঘরে স্বয়ংক্রিয়ভাবে ✓ বসে। দেরিতে সংরক্ষণ করলে ঘরটি ফাঁকা থাকবে; হাতে টিক দেওয়া যায় না।']
 ];
+const SHORT={20:'ইসলামের পথে আহ্বান (জন)'};
+const ilbl=i=>SHORT[i]||ITEMS[i][0];
+const START_TAB=/\/report\/?$/.test(location.pathname)?'report':'quiz';
 const AUTO_LIST={12:1,18:5,19:6,21:8,23:9}; // আইটেম ইনডেক্স -> তালিকা
 
 // ---------- utils ----------
@@ -182,7 +185,7 @@ function barRow(label,pctTxt,pct,color,extra){return '<div class="res"><div clas
 let S=null;            // শিক্ষার্থীর নিজের স্টেট
 let T=null;            // শিক্ষক: {pw,students}
 let TV=null;           // শিক্ষক: নির্বাচিত শিক্ষার্থীর স্টেট
-const UI={tab:'quiz',rtab:'today',day:null,mk:null,list:1,sumMk:null,att:0,qview:'result',t:{tab:'quiz',mk:null,list:1,sort:'name',q:'',topic:'',min:0,from:'',to:'',qa:null},loginMode:'student',needName:false,err:''};
+const UI={tab:START_TAB,rtab:'today',day:null,mk:null,list:1,sumMk:null,att:0,qview:'result',t:{tab:'quiz',mk:null,list:1,sort:'name',q:'',topic:'',min:0,from:'',to:'',qa:null},loginMode:'student',needName:false,err:''};
 const DR={};
 
 // ---------- calc ----------
@@ -293,7 +296,7 @@ async function doLogin(){
   if(!r.ok){UI.err=r.error;return render()}
   if(r.needName){UI.needName=true;return render()}
   UI.needName=false;S=r.state;lsSet('shirq_user',JSON.stringify({id:S.student.id,mobile:S.student.mobile}));
-  afterState();UI.tab='quiz';UI.qview='result';render()}
+  afterState();UI.tab=START_TAB;UI.qview='result';render()}
 function afterState(){
   UI.att=0;const m=curMonth(S);UI.mk=m?m.monthKey:null;UI.day=null;
   if(!UI.sumMk||!monthOf(S,UI.sumMk))UI.sumMk=m?m.monthKey:null}
@@ -467,10 +470,10 @@ function summaryHTML(c,m,ed){
   let h='<div class="card"><h2>'+mlabel(m.monthKey)+' · মাসিক সারাংশ</h2><p class="note">শুরু: '+fdate(m.anchor)+' · '+(fin?'মাস শেষ, চূড়ান্ত হিসাব':'মাস চলছে, এ পর্যন্ত হিসাব')+'</p>';
   h+='<table class="t"><tr><th>ঘর</th><th class="r">টার্গেট</th><th class="r">হয়েছে</th><th class="r">ঘাটতি</th></tr>';
   for(let i=0;i<25;i++){const v=done(i,T),s=shortf(i,v),u=(ITEMS[i][1]==='t'||ITEMS[i][1]==='o')?' দিন':'';
-    h+='<tr><td>'+bn(i+1)+'। '+ITEMS[i][0]+'</td><td class="r">'+num(ITEMS[i][2])+u+'</td><td class="r">'+num(v)+u+'</td><td class="r '+(s>0?'bad':'good')+'">'+(s>0?num(s):'—')+'</td></tr>'}
+    h+='<tr><td>'+bn(i+1)+'। '+ilbl(i)+'</td><td class="r">'+num(ITEMS[i][2])+u+'</td><td class="r">'+num(v)+u+'</td><td class="r '+(s>0?'bad':'good')+'">'+(s>0?num(s):'—')+'</td></tr>'}
   h+='</table></div>';
   h+='<div class="card"><h2>ঘরভিত্তিক পূরণের হার</h2><p class="note">৮০% বা বেশি সবুজ, ৫০–৭৯% কমলা, ৫০%-এর কম লাল।</p>';
-  for(let i=0;i<25;i++){const p=Math.round(compPct(i,done(i,T)));h+=barRow(bn(i+1)+'। '+ITEMS[i][0],bn(p)+'%',p,compColor(p))}
+  for(let i=0;i<25;i++){const p=Math.round(compPct(i,done(i,T)));h+=barRow(bn(i+1)+'। '+ilbl(i),bn(p)+'%',p,compColor(p))}
   h+='<div class="row"><button class="btn sec" data-act="sumimg" data-mk="'+m.monthKey+'">সারাংশ ছবি হিসেবে ডাউনলোড</button></div></div>';
   h+='<div class="card"><h2>সংশোধনী দায়</h2><p>আপনার যে সকল ঘরের টার্গেট পূরণ হয়নি সেই সকল ঘরের টার্গেট পূরণ করতে চাইলে বা আপনার যোগ্যতার উন্নয়ন ঘটাতে চাইলে আপনি স্বেচ্ছায় নিজের উপরে এই সংশোধনী দায় চাপিয়ে নিতে পারেন। তাহলে আশা করা যায় আল্লাহ চাইলে আপনি আপনার দুর্বলতাগুলো কাটিয়ে উঠতে পারবেন।</p>';
   h+='<p>পূরণ না হওয়া ঘর: <b>'+bn(lb.um)+'টি</b> × ১০ = '+bn(lb.um*10)+' খেজুর<br>বাকি সালাতুত তওবা (ভুল '+bn(T.tot[12])+' − তওবা '+bn(T.tot[13])+'): <b>'+bn(lb.pend)+'টি</b> × ১০ = '+bn(lb.pend*10)+' খেজুর<br>মোট খেজুর: <b>'+bn(lb.dates)+'টি</b></p>';
@@ -486,7 +489,7 @@ function summaryHTML(c,m,ed){
   h+='</div>';
   h+='<div class="card"><h2>দিনভিত্তিক ছক</h2><div class="sc"><table class="g"><thead><tr><th>ঘর</th>'+Array.from({length:30},(_,d)=>'<th>'+bn(d+1)+'</th>').join('')+'</tr></thead><tbody>';
   for(let i=0;i<25;i++){
-    h+='<tr><td title="'+esc(ITEMS[i][0])+'">'+bn(i+1)+'। '+ITEMS[i][0]+'</td>';
+    h+='<tr><td title="'+esc(ITEMS[i][0])+'">'+bn(i+1)+'। '+ilbl(i)+'</td>';
     for(let d=1;d<=30;d++){
       if(mdate(m,d)>c.today){h+='<td></td>';continue}
       const v=cellVal(c,m,d,i),k=ITEMS[i][1];
@@ -499,7 +502,7 @@ function summaryHTML(c,m,ed){
 async function summaryImage(c,mk,who){
   const m=monthOf(c,mk),lb=liability(c,m,m.price),T=lb.T;
   const rows=[];for(let i=0;i<25;i++){const v=done(i,T),p=Math.round(compPct(i,v)),u=(ITEMS[i][1]==='t'||ITEMS[i][1]==='o')?' দিন':'';
-    rows.push({label:bn(i+1)+'। '+ITEMS[i][0],right:num(v)+'/'+num(ITEMS[i][2])+u,pct:p,color:compColor(p)})}
+    rows.push({label:bn(i+1)+'। '+ilbl(i),right:num(v)+'/'+num(ITEMS[i][2])+u,pct:p,color:compColor(p)})}
   const foot=['পূরণ না হওয়া ঘর: '+bn(lb.um)+'টি · বাকি তওবা: '+bn(lb.pend)+'টি · মোট খেজুর: '+bn(lb.dates)+'টি'];
   if(Number(m.price)>0)foot.push('সংশোধনী দায়: '+num(lb.amt)+' টাকা বা '+num(lb.amt)+' রাকাত নফল');
   foot.push('মাসিক সাদকা: '+(m.sadaqaNotPaid?'আদায় হয়নি':(m.sadaqaAmount!==''?bn(m.sadaqaAmount)+' টাকা':'তথ্য নেই')));
