@@ -66,6 +66,8 @@ const SURAH_AYAH_COUNTS: Record<number, number> = {
   111: 5, 112: 4, 113: 5, 114: 6
 };
 
+import { fetchBengaliTranslation } from '@/lib/quranTranslation';
+
 export default function QuranClient() {
   const params = useParams();
   const router = useRouter();
@@ -165,19 +167,12 @@ export default function QuranClient() {
 
     // Build Al Quran Cloud URL (Arabic + Audio always)
     const alCloudUrl = `https://api.alquran.cloud/v1/surah/${id}/editions/quran-uthmani,${qari}`;
-    const quranComUrl = `https://api.quran.com/api/v4/verses/by_chapter/${id}?translations=163&per_page=300`;
-
-    const [alCloudRes, quranComRes] = await Promise.all([
-      fetch(alCloudUrl),
-      fetch(quranComUrl)
-    ]);
-
+    const alCloudRes = await fetch(alCloudUrl);
     const alCloudJson = await alCloudRes.json();
-    const quranComJson = await quranComRes.json();
 
     const arabicData = alCloudJson.data[0];
     const audioData = alCloudJson.data[1];
-    const quranComTranslationData = quranComJson?.verses || [];
+    const trList = await fetchBengaliTranslation(id, arabicData.ayahs.length);
 
     let surahBismillah = "";
     const combinedAyahs = arabicData.ayahs.map((ayah: any, index: number) => {
@@ -210,9 +205,9 @@ export default function QuranClient() {
       bismillah: surahBismillah
     };
 
-    // Save to cache for offline use
+    // Save to cache for offline use (অনুবাদ সম্পূর্ণ না পেলে ক্যাশে রাখা হয় না)
     try {
-      localStorage.setItem(cacheKey, JSON.stringify(finalData));
+      if (trList) localStorage.setItem(cacheKey, JSON.stringify(finalData));
     } catch (e) {
       console.warn("Local storage full, could not cache surah", e);
     }

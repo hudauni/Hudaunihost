@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { fetchBengaliTranslation } from '@/lib/quranTranslation';
 
 interface Ayah {
   number: number;
@@ -119,15 +120,12 @@ export default function QuranReader({ id, initialAyah, onBack }: { id: number, i
 
     const BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰনِ ٱلرَّحِيمِ";
     const alCloudUrl = `https://api.alquran.cloud/v1/surah/${surahId}/editions/quran-uthmani,${qari}`;
-    const quranComUrl = `https://api.quran.com/api/v4/verses/by_chapter/${surahId}?translations=163&per_page=300`;
-
-    const [alCloudRes, quranComRes] = await Promise.all([fetch(alCloudUrl), fetch(quranComUrl)]);
+    const alCloudRes = await fetch(alCloudUrl);
     const alCloudJson = await alCloudRes.json();
-    const quranComJson = await quranComRes.json();
 
     const arabicData = alCloudJson.data[0];
     const audioData = alCloudJson.data[1];
-    const quranComTranslationData = quranComJson?.verses || [];
+    const trList = await fetchBengaliTranslation(surahId, arabicData.ayahs.length);
 
     let surahBismillah = "";
     const combinedAyahs = arabicData.ayahs.map((ayah: any, index: number) => {
@@ -144,7 +142,7 @@ export default function QuranReader({ id, initialAyah, onBack }: { id: number, i
     });
 
     const finalData = { number: arabicData.number, name: arabicData.name, englishName: BENGALI_SURAH_NAMES[Number(surahId)] || "", revelationType: arabicData.revelationType, ayahs: combinedAyahs, bismillah: surahBismillah };
-    localStorage.setItem(cacheKey, JSON.stringify(finalData));
+    if (trList) localStorage.setItem(cacheKey, JSON.stringify(finalData));
     return finalData;
   };
 
