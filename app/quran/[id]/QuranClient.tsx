@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown } from 'lucide-react';
+import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
@@ -86,7 +86,7 @@ export default function QuranClient() {
   // UI States
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList'>('main');
+  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList' | 'saved' | 'goal'>('main');
   const [selectedQari, setSelectedQari] = useState('ar.alafasy');
   const [selectedTranslator, setSelectedTranslator] = useState('163');
   const [playingAyahKey, setPlayingAyahKey] = useState<string | null>(null);
@@ -108,6 +108,51 @@ export default function QuranClient() {
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   const [scrollSpeed, setScrollSpeed] = useState(1);
   const [activeSurahId, setActiveSurahId] = useState<number>(initialId || 1);
+
+  // --- নতুন: প্রিয় আয়াত, নাইট মোড, দৈনিক লক্ষ্য, অডিও রিপিট (সবই ফোনে সেভ হয়) ---
+  const [favs, setFavs] = useState<string[]>([]);
+  const [night, setNight] = useState(false);
+  const [goal, setGoal] = useState(10);
+  const [readToday, setReadToday] = useState(0);
+  const [repeatMode, setRepeatMode] = useState<'next' | 'one' | 'once'>('next');
+  const repeatRef = useRef<'next' | 'one' | 'once'>('next');
+  const seenRef = useRef<Set<string>>(new Set());
+  const todayKey = () => { const d = new Date(); return `quran_read_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const [lastRead, setLastRead] = useState<{ s: number; a: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      setFavs(JSON.parse(localStorage.getItem('quran_favs') || '[]'));
+      setNight(localStorage.getItem('quran_night') === '1');
+      setGoal(parseInt(localStorage.getItem('quran_goal') || '10', 10) || 10);
+      const rm = localStorage.getItem('quran_repeat'); if (rm === 'one' || rm === 'once') { setRepeatMode(rm); repeatRef.current = rm; }
+      const seen = JSON.parse(localStorage.getItem(todayKey()) || '[]'); seenRef.current = new Set(seen); setReadToday(seen.length);
+      const lr = localStorage.getItem('quran_last'); if (lr) setLastRead(JSON.parse(lr));
+    } catch {}
+    const t = setInterval(() => {
+      try {
+        localStorage.setItem(todayKey(), JSON.stringify(Array.from(seenRef.current)));
+        setReadToday(seenRef.current.size);
+        const c = currentVisibleAyahRef.current;
+        if (c) { localStorage.setItem('quran_last', JSON.stringify({ s: c.sId, a: c.aId })); }
+      } catch {}
+    }, 4000);
+    return () => clearInterval(t);
+  }, []);
+
+  const toggleFav = (key: string) => {
+    setFavs((prev) => {
+      const n = prev.includes(key) ? prev.filter((k) => k !== key) : [key, ...prev];
+      try { localStorage.setItem('quran_favs', JSON.stringify(n)); } catch {}
+      return n;
+    });
+  };
+  const toggleNight = () => { const v = !night; setNight(v); try { localStorage.setItem('quran_night', v ? '1' : '0'); } catch {} };
+  const changeGoal = (v: number) => { const g = Math.max(1, Math.min(500, v)); setGoal(g); try { localStorage.setItem('quran_goal', String(g)); } catch {} };
+  const cycleRepeat = () => {
+    const n = repeatMode === 'next' ? 'one' : repeatMode === 'one' ? 'once' : 'next';
+    setRepeatMode(n); repeatRef.current = n; try { localStorage.setItem('quran_repeat', n); } catch {}
+  };
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const observer = useRef<IntersectionObserver | null>(null);
@@ -163,7 +208,7 @@ export default function QuranClient() {
       }
     }
 
-    const BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰনِ ٱلرَّحِيمِ";
+    const BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 
     // Build Al Quran Cloud URL (Arabic + Audio always)
     const alCloudUrl = `https://api.alquran.cloud/v1/surah/${id}/editions/quran-uthmani,${qari}`;
@@ -274,6 +319,8 @@ export default function QuranClient() {
     }
 
     audio.onended = () => {
+      if (repeatRef.current === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+      if (repeatRef.current === 'once') { setPlayingAyahKey(null); return; }
       setPlayingAyahKey(null);
       setSurahs(prev => {
         const surahIndex = prev.findIndex(s => s.number === surahNum);
@@ -454,6 +501,7 @@ export default function QuranClient() {
             const aIdNum = parseInt(aId);
             // Update Ref ONLY - NO Re-render during scroll
             currentVisibleAyahRef.current = { sId: sIdNum, aId: aIdNum };
+            seenRef.current.add(`${sIdNum}-${aIdNum}`);
             setActiveSurahId(sIdNum);
             setSurahInput(sIdNum.toString());
           }
@@ -557,7 +605,7 @@ export default function QuranClient() {
   }, [params.id, selectedQari, selectedTranslator, scrollToAyah, checkDownloadStatus]);
 
   return (
-    <div className="min-h-screen w-full bg-[#001a1a] flex flex-col font-sans overflow-x-hidden relative">
+    <div className={`min-h-screen w-full bg-[#001a1a] flex flex-col font-sans overflow-x-hidden relative ${night ? 'qnight' : ''}`}>
       <Navbar showHome={true} />
 
       {/* --- FIXED TOPBAR --- */}
@@ -637,7 +685,7 @@ export default function QuranClient() {
             {/* Header */}
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-white font-bold font-bengali text-lg">
-                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : 'সকল সুরা'}
+                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : menuView === 'saved' ? 'প্রিয় ও শেষ পড়া' : menuView === 'goal' ? 'দৈনিক লক্ষ্য' : 'সকল সুরা'}
               </h3>
               <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:bg-white/5 rounded-full text-white/40 transition-colors"><X size={20} /></button>
             </div>
@@ -678,6 +726,60 @@ export default function QuranClient() {
                     </div>
                     <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
                   </button>
+
+                  <button onClick={() => setMenuView('saved')} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all group">
+                    <div className="flex items-center space-x-3"><Star size={18} className="text-emerald-500" /><span className="font-medium font-bengali">প্রিয় আয়াত ও শেষ পড়া</span></div>
+                    <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
+                  </button>
+
+                  <button onClick={() => setMenuView('goal')} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all group">
+                    <div className="flex items-center space-x-3"><Target size={18} className="text-emerald-500" /><span className="font-medium font-bengali">দৈনিক লক্ষ্য ({toBengaliNumber(Math.min(readToday, goal))}/{toBengaliNumber(goal)})</span></div>
+                    <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
+                  </button>
+
+                  <button onClick={toggleNight} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all">
+                    <div className="flex items-center space-x-3"><Moon size={18} className="text-emerald-500" /><span className="font-medium font-bengali">নাইট মোড</span></div>
+                    <span className={`text-xs font-bold ${night ? 'text-emerald-400' : 'text-white/30'}`}>{night ? 'চালু' : 'বন্ধ'}</span>
+                  </button>
+
+                  <button onClick={cycleRepeat} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all">
+                    <div className="flex items-center space-x-3"><Repeat size={18} className="text-emerald-500" /><span className="font-medium font-bengali">অডিও</span></div>
+                    <span className="text-xs font-bold text-emerald-400 font-bengali">{repeatMode === 'next' ? 'পরপর চলবে' : repeatMode === 'one' ? 'একই আয়াত বারবার' : 'একটি আয়াত, থামবে'}</span>
+                  </button>
+                </div>
+              )}
+
+              {menuView === 'saved' && (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <button onClick={() => setMenuView('main')} className="text-emerald-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1 mb-4 hover:underline shrink-0"><ChevronLeft size={14} /> Back to Menu</button>
+                  <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+                    {lastRead && (
+                      <Link href={`/quran/${lastRead.s}#ayah-${lastRead.s}-${lastRead.a}`} onClick={() => { setIsMenuOpen(false); if (typeof window !== 'undefined' && window.location.pathname.includes(`/quran/${lastRead.s}`)) scrollToAyah(lastRead.s, lastRead.a); }} className="block p-3 rounded-xl bg-emerald-600 text-white text-sm font-bengali">
+                        শেষ পড়া: {BENGALI_SURAH_NAMES[lastRead.s]} • আয়াত {toBengaliNumber(lastRead.a)}
+                      </Link>
+                    )}
+                    <p className="text-white/40 text-[11px] font-bengali pt-2">প্রিয় আয়াত ({toBengaliNumber(favs.length)})</p>
+                    {favs.length === 0 && <p className="text-white/30 text-xs font-bengali">আয়াতের পাশের ☆ চিহ্নে চাপ দিলে এখানে জমা হবে।</p>}
+                    {favs.map((k) => { const [sv, av] = k.split('-').map(Number); return (
+                      <Link key={k} href={`/quran/${sv}#ayah-${sv}-${av}`} onClick={() => { setIsMenuOpen(false); if (window.location.pathname.includes(`/quran/${sv}`)) scrollToAyah(sv, av); }} className="block p-3 rounded-xl bg-white/5 text-white/80 text-sm font-bengali">
+                        {BENGALI_SURAH_NAMES[sv]} • আয়াত {toBengaliNumber(av)}
+                      </Link>
+                    ); })}
+                  </div>
+                </div>
+              )}
+
+              {menuView === 'goal' && (
+                <div className="space-y-5">
+                  <button onClick={() => setMenuView('main')} className="text-emerald-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1 mb-4 hover:underline"><ChevronLeft size={14} /> Back to Menu</button>
+                  <p className="text-white font-bengali text-sm">আজ পড়া হয়েছে: <b className="text-emerald-400">{toBengaliNumber(readToday)}</b> আয়াত</p>
+                  <div className="h-3 bg-white/10 rounded-full overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${Math.min(100, (readToday / goal) * 100)}%` }} /></div>
+                  <p className="text-white/50 text-xs font-bengali">{readToday >= goal ? 'মাশাআল্লাহ! আজকের লক্ষ্য পূর্ণ।' : `লক্ষ্য পূরণে আরও ${toBengaliNumber(goal - readToday)} আয়াত বাকি`}</p>
+                  <div className="flex items-center gap-3">
+                    <span className="text-white/60 text-xs font-bengali">দৈনিক লক্ষ্য (আয়াত)</span>
+                    <input type="number" min={1} max={500} value={goal} onChange={(e) => changeGoal(parseInt(e.target.value || '1', 10))} className="w-20 bg-white/10 border border-white/10 rounded-lg p-2 text-white text-sm" />
+                  </div>
+                  <p className="text-white/30 text-[10px] font-bengali">স্ক্রিনের মাঝখানে যে আয়াতগুলো এসেছে সেগুলো পড়া হিসেবে গোনা হয়।</p>
                 </div>
               )}
 
@@ -778,7 +880,8 @@ export default function QuranClient() {
               step="0.1"
               value={scrollSpeed}
               onChange={(e) => setScrollSpeed(parseFloat(e.target.value))}
-              className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              className="w-full h-4 bg-white/20 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              style={{ touchAction: 'none' }}
             />
           </div>
         </div>
@@ -872,12 +975,17 @@ export default function QuranClient() {
                                 </div>
                               </div>
 
+                              <div className="flex items-center gap-2">
+                              <button onClick={() => toggleFav(ayahKey)} className={`p-2 lg:p-3 rounded-full transition-all ${favs.includes(ayahKey) ? 'bg-amber-400 text-black' : 'bg-white/10 text-white hover:bg-amber-400/80'}`} title="প্রিয় আয়াত">
+                                <Star size={isDesktop() ? 20 : 16} fill={favs.includes(ayahKey) ? 'currentColor' : 'none'} />
+                              </button>
                               <button
                                 onClick={() => playAyahAudio(ayah, surah.number)}
                                 className={`p-2 lg:p-3 rounded-full transition-all ${isPlaying ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`}
                               >
                                 {isPlaying ? <Pause size={isDesktop() ? 20 : 16} fill="currentColor"/> : <Play size={isDesktop() ? 20 : 16} fill="currentColor"/>}
                               </button>
+                              </div>
                             </div>
 
                             <p style={{ fontSize: `${arabicSize}px` }} className="text-white text-right leading-[1.5] font-serif dir-rtl pr-2">{ayah.text}</p>
@@ -903,6 +1011,11 @@ export default function QuranClient() {
       </main>
 
       <style jsx global>{`
+        .qnight { background:#000 !important; }
+        .qnight [class*="bg-gradient"] { background-image:none !important; background:#000 !important; }
+        .qnight [data-ayah] { background:#0b0b0b !important; border-color:#1c1c1c !important; }
+        .qnight [data-ayah] p { color:#cfcfcf !important; }
+        .qnight [data-ayah] p.font-bengali { color:#a9b8b0 !important; }
         .custom-scrollbar::-webkit-scrollbar { width: 5px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.3); border-radius: 10px; }
