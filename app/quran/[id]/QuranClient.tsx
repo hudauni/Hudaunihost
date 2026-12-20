@@ -185,7 +185,7 @@ export default function QuranClient() {
       }
 
       // Get translation from Quran.com and strip HTML tags
-      const rawTranslation = quranComTranslationData[index]?.translations?.[0]?.text || "অনুবাদ পাওয়া যায়নি";
+      const rawTranslation = (trList && trList[index]) || "অনুবাদ পাওয়া যায়নি";
       const cleanTranslation = rawTranslation.replace(/<\/?[^>]+(>|$)/g, "");
 
       return {
