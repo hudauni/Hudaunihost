@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target } from 'lucide-react';
+import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target, Languages } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
@@ -33,7 +33,9 @@ const RECITERS = [
 ];
 
 const TRANSLATORS = [
-  { id: '163', name: 'মাওলানা মুজিবুর রহমান' },
+  { id: '163', name: 'মাওলানা মুজিবুর রহমান', credit: 'উৎস: Quran.com' },
+  { id: 'rwwad', name: 'রাওওয়াদ অনুবাদ কেন্দ্র', credit: 'প্রকাশক: Rowwad Translation Center • উৎস: QuranEnc.com • সংস্করণ ১.১.২' },
+  { id: 'zakaria', name: 'ড. আবু বকর মুহাম্মাদ যাকারিয়া', credit: 'উৎস: QuranEnc.com • সংস্করণ ১.১.১ • [১] [২] চিহ্নগুলো মূল অনুবাদের টীকার নম্বর' },
 ];
 
 const BENGALI_SURAH_NAMES: Record<number, string> = {
@@ -87,9 +89,11 @@ export default function QuranClient() {
   // UI States
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList' | 'saved' | 'goal'>('main');
+  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList' | 'saved' | 'goal' | 'translator'>('main');
   const [selectedQari, setSelectedQari] = useState('ar.alafasy');
-  const [selectedTranslator, setSelectedTranslator] = useState('163');
+  const [selectedTranslator, setSelectedTranslator] = useState<string>(() => {
+    try { const t = typeof window !== 'undefined' ? localStorage.getItem('quran_translator') : null; return t && TRANSLATORS.some((x) => x.id === t) ? t : '163'; } catch { return '163'; }
+  });
   const [playingAyahKey, setPlayingAyahKey] = useState<string | null>(null);
   const [isDownloaded, setIsDownloaded] = useState(false);
   const [surahInput, setSurahInput] = useState(initialId ? initialId.toString() : "1");
@@ -153,6 +157,16 @@ export default function QuranClient() {
   const cycleRepeat = () => {
     const n = repeatMode === 'next' ? 'one' : repeatMode === 'one' ? 'once' : 'next';
     setRepeatMode(n); repeatRef.current = n; try { localStorage.setItem('quran_repeat', n); } catch {}
+  };
+
+  const changeTranslator = (id: string) => {
+    if (id === selectedTranslator) { setIsMenuOpen(false); return; }
+    try { localStorage.setItem('quran_translator', id); } catch {}
+    // বর্তমান আয়াতে ফিরে আসার জন্য হ্যাশ বসানো (শুধু এই সূরার ভেতরে থাকলে)
+    const c = currentVisibleAyahRef.current;
+    if (c && String(c.sId) === String(params?.id)) { try { window.history.replaceState(null, '', `#ayah-${c.sId}-${c.aId}`); } catch {} }
+    setSelectedTranslator(id);
+    setIsMenuOpen(false);
   };
 
   // --- লেখা দিয়ে খোঁজা (আরবি/বাংলা): আপনার খোলা বা ফোনে সেভ থাকা সূরাগুলোর মধ্যে ---
@@ -245,7 +259,7 @@ export default function QuranClient() {
 
     const arabicData = alCloudJson.data[0];
     const audioData = alCloudJson.data[1];
-    const trList = await fetchBengaliTranslation(id, arabicData.ayahs.length);
+    const trList = await fetchBengaliTranslation(id, arabicData.ayahs.length, translator);
 
     let surahBismillah = "";
     const combinedAyahs = arabicData.ayahs.map((ayah: any, index: number) => {
@@ -734,7 +748,7 @@ export default function QuranClient() {
             {/* Header */}
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-white font-bold font-bengali text-lg">
-                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : menuView === 'saved' ? 'প্রিয় ও শেষ পড়া' : menuView === 'goal' ? 'দৈনিক লক্ষ্য' : 'সকল সুরা'}
+                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : menuView === 'saved' ? 'প্রিয় ও শেষ পড়া' : menuView === 'goal' ? 'দৈনিক লক্ষ্য' : menuView === 'translator' ? 'অনুবাদ নির্বাচন' : 'সকল সুরা'}
               </h3>
               <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:bg-white/5 rounded-full text-white/40 transition-colors"><X size={20} /></button>
             </div>
@@ -761,6 +775,17 @@ export default function QuranClient() {
                     <div className="flex items-center space-x-3">
                       <Mic2 size={18} className="text-emerald-500" />
                       <span className="font-medium font-bengali">ক্বারী নির্বাচন</span>
+                    </div>
+                    <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
+                  </button>
+
+                  <button
+                    onClick={() => setMenuView('translator')}
+                    className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all group"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <Languages size={18} className="text-emerald-500" />
+                      <span className="font-medium font-bengali">অনুবাদ নির্বাচন</span>
                     </div>
                     <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
                   </button>
@@ -871,6 +896,27 @@ export default function QuranClient() {
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {menuView === 'translator' && (
+                <div className="space-y-4">
+                  <button onClick={() => setMenuView('main')} className="text-emerald-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1 mb-4 hover:underline">
+                    <ChevronLeft size={14} /> Back to Menu
+                  </button>
+                  <div className="flex flex-col space-y-2">
+                    {TRANSLATORS.map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => changeTranslator(t.id)}
+                        className={`text-left p-3 rounded-xl transition-all ${selectedTranslator === t.id ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 'bg-white/5 text-white/70 hover:bg-white/10'}`}
+                      >
+                        <span className="block font-medium text-sm font-bengali">{t.name}</span>
+                        <span className={`block text-[10px] font-bengali mt-1 ${selectedTranslator === t.id ? 'text-white/80' : 'text-white/30'}`}>{t.credit}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-white/30 font-bengali leading-relaxed">অনুবাদ বদলালে বর্তমান আয়াত থেকেই পড়া চলবে। নির্বাচন ফোনে মনে থাকে।</p>
                 </div>
               )}
 

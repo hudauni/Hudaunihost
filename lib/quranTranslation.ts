@@ -12,7 +12,19 @@ async function getJson(url: string, ms = 9000): Promise<any> {
   } finally { clearTimeout(t); }
 }
 
-export async function fetchBengaliTranslation(surahId: string | number, expected: number): Promise<string[] | null> {
+// সাইটের নিজস্ব ফাইল থেকে অনুবাদ (public/quran-translations/<key>/<সূরা>.json), QuranEnc-এর অপরিবর্তিত পাঠ
+export const LOCAL_TRANSLATIONS: Record<string, string> = { rwwad: 'rwwad', zakaria: 'zakaria' };
+
+async function fetchLocalTranslation(key: string, surahId: string | number, expected: number): Promise<string[] | null> {
+  try {
+    const j = await getJson(`/quran-translations/${key}/${surahId}.json`);
+    if (Array.isArray(j) && j.length === expected && j.every((s: any) => typeof s === 'string' && s.trim())) return j;
+  } catch {}
+  return null;
+}
+
+export async function fetchBengaliTranslation(surahId: string | number, expected: number, translator: string = '163'): Promise<string[] | null> {
+  if (LOCAL_TRANSLATIONS[translator]) return fetchLocalTranslation(LOCAL_TRANSLATIONS[translator], surahId, expected);
   // ১) quran.com (আগের মতোই, translation 163)
   try {
     const j = await getJson(`https://api.quran.com/api/v4/verses/by_chapter/${surahId}?translations=163&per_page=300`);
