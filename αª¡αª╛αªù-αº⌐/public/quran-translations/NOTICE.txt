@@ -1,8 +1,0 @@
-Bengali translations shown in the Quran reader (selectable in Settings > Translation)
-
-rwwad/    - Bengali Translation, Rowwad Translation Center. QuranEnc.com, key bengali_rwwad, version 1.1.2.
-zakaria/  - Bengali Translation, Abu Bakr Muhammad Zakaria. QuranEnc.com, key bengali_zakaria, version 1.1.1.
-            https://quranenc.com/en/browse/bengali_rwwad/  https://quranenc.com/en/browse/bengali_zakaria/
-Terms: https://quranenc.com/en/home/api
-Verse text is unchanged (one JSON array of strings per surah, in ayah order). Footnotes are not included yet.
-Source of the data files: https://github.com/risan/quran-json (CC BY-SA 4.0 packaging).
