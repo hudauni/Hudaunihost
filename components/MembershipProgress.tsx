@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { PlayCircle } from 'lucide-react';
 import { bn } from '@/lib/prayer';
+import { once } from '@/lib/once';
 
 // হোমে "আমার শেখার অগ্রগতি": মেম্বারশিপ (অ্যাসোসিয়েট) টাস্ক ও ভিডিও
 export default function MembershipProgress() {
@@ -22,9 +23,9 @@ export default function MembershipProgress() {
     } catch {}
     (async () => {
       try {
-        const snap = await getDocs(query(collection(db, 'membershipTasks'), where('levelId', '==', 'associate')));
+        const snap = await once('mtasks', () => getDocs(query(collection(db, 'membershipTasks'), where('levelId', '==', 'associate'))));
         const t = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-        const p = await getDoc(doc(db, 'userProgress', user.uid));
+        const p = await once('uprog/' + user.uid, () => getDoc(doc(db, 'userProgress', user.uid)));
         const pd = p.exists() ? p.data() : {};
         setTasks(t); setProg(pd); setReady(true);
         try { localStorage.setItem('huda_mprog_' + user.uid, JSON.stringify({ tasks: t, prog: pd })); } catch {}

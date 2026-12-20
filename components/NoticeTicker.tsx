@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { once } from '@/lib/once';
 
 export type TickerItem = { id: string; text: string; active: boolean };
 
@@ -15,7 +16,7 @@ export default function NoticeTicker() {
       const c = localStorage.getItem('huda_ticker');
       if (c) { const j = JSON.parse(c); setItems(j.items || []); setSpeed(j.speed || 40); }
     } catch {}
-    getDoc(doc(db, 'settings', 'ticker')).then((s) => {
+    once('settings/ticker', () => getDoc(doc(db, 'settings', 'ticker'))).then((s) => {
       if (!s.exists()) { setItems([]); return; }
       const d: any = s.data();
       const it = (d.items || []) as TickerItem[];

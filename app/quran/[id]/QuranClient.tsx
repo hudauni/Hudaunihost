@@ -154,6 +154,40 @@ export default function QuranClient() {
     setRepeatMode(n); repeatRef.current = n; try { localStorage.setItem('quran_repeat', n); } catch {}
   };
 
+  // --- লেখা দিয়ে খোঁজা (আরবি/বাংলা): আপনার খোলা বা ফোনে সেভ থাকা সূরাগুলোর মধ্যে ---
+  const [textQuery, setTextQuery] = useState('');
+  const [textResults, setTextResults] = useState<{ s: number; a: number; snip: string }[] | null>(null);
+  const stripAr = (t: string) => t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627');
+  const runTextSearch = () => {
+    const q = textQuery.trim();
+    if (!q) { setTextResults(null); return; }
+    const pool = new Map<number, any>();
+    loadedSurahs.forEach((sd) => pool.set(sd.number, sd));
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.startsWith('surah_data_')) {
+          try { const d = JSON.parse(localStorage.getItem(k) || '{}'); if (d?.number && !pool.has(d.number)) pool.set(d.number, d); } catch {}
+        }
+      }
+    } catch {}
+    const isAr = /[\u0600-\u06FF]/.test(q);
+    const qa = isAr ? stripAr(q) : q.toLowerCase();
+    const out: { s: number; a: number; snip: string }[] = [];
+    Array.from(pool.values()).sort((x, y) => x.number - y.number).forEach((sd) => {
+      (sd.ayahs || []).forEach((ay: any) => {
+        const hay = isAr ? stripAr(ay.text || '') : String(ay.translation || '').toLowerCase();
+        if (hay.includes(qa) && out.length < 40) out.push({ s: sd.number, a: ay.number, snip: String(ay.translation || ay.text).slice(0, 90) });
+      });
+    });
+    setTextResults(out);
+  };
+  const gotoResult = (r: { s: number; a: number }) => {
+    setIsSearchOpen(false);
+    if (loadedSurahs.some((x) => x.number === r.s)) scrollToAyah(r.s, r.a);
+    else router.push(`/quran/${r.s}#ayah-${r.s}-${r.a}`);
+  };
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const observer = useRef<IntersectionObserver | null>(null);
   const prevObserver = useRef<IntersectionObserver | null>(null);
@@ -637,7 +671,7 @@ export default function QuranClient() {
           </div>
         </div>
 
-        {isSearchOpen && (
+        {isSearchOpen && (<>
           <form onSubmit={handleSearch} className="w-full max-w-md mt-4 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="flex flex-col space-y-3 bg-black/40 p-4 rounded-2xl border border-white/10 backdrop-blur-2xl shadow-2xl">
               <div className="flex items-center justify-center space-x-2">
@@ -673,7 +707,25 @@ export default function QuranClient() {
               </div>
             </div>
           </form>
-        )}
+          <div className="w-full max-w-md mt-2 bg-black/40 p-3 rounded-2xl border border-white/10">
+            <div className="flex gap-2">
+              <input value={textQuery} onChange={(e) => setTextQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') runTextSearch(); }} placeholder="শব্দ দিয়ে খুঁজুন (আরবি বা বাংলা)" className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm font-bengali focus:outline-none" />
+              <button type="button" onClick={runTextSearch} className="px-3 bg-emerald-600 text-white rounded-lg"><Search size={16} /></button>
+            </div>
+            <p className="text-[10px] text-white/30 font-bengali mt-1">শুধু আপনার খোলা/ফোনে সেভ হওয়া সূরাগুলোর মধ্যে খোঁজে।</p>
+            {textResults && (
+              <div className="mt-2 max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
+                {textResults.length === 0 && <p className="text-white/40 text-xs font-bengali">কিছু পাওয়া যায়নি</p>}
+                {textResults.map((r) => (
+                  <button key={`${r.s}-${r.a}`} type="button" onClick={() => gotoResult(r)} className="w-full text-left p-2 rounded-lg bg-white/5 hover:bg-white/10">
+                    <span className="text-emerald-400 text-xs font-bold font-bengali">{BENGALI_SURAH_NAMES[r.s]} • {toBengaliNumber(r.a)}</span>
+                    <span className="block text-white/60 text-[11px] font-bengali truncate">{r.snip}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </>)}
       </div>
 
       {/* --- MENU SIDEBAR --- */}

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { once } from '@/lib/once';
 import { calendarLines } from '@/lib/dates';
 
 export default function CalendarBar() {
@@ -11,7 +12,7 @@ export default function CalendarBar() {
   useEffect(() => {
     setNow(new Date());
     try { const c = localStorage.getItem('huda_hijri_off'); if (c !== null) setOff(parseInt(c, 10)); } catch {}
-    getDoc(doc(db, 'settings', 'ticker')).then((s) => {
+    once('settings/ticker', () => getDoc(doc(db, 'settings', 'ticker'))).then((s) => {
       if (s.exists() && typeof (s.data() as any).hijriOffset === 'number') {
         const v = (s.data() as any).hijriOffset; setOff(v);
         try { localStorage.setItem('huda_hijri_off', String(v)); } catch {}
