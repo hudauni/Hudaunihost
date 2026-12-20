@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 interface YouTubePlayerProps {
   videoId: string;
@@ -10,6 +13,7 @@ interface YouTubePlayerProps {
   onComplete?: () => void;
   allowSeek?: boolean; // ডিফল্ট false: সামনে এগিয়ে (ফরওয়ার্ড) সিক করা যাবে না
   keepAwake?: boolean; // ডিফল্ট true: চলার সময় স্ক্রিন জাগ্রত
+  cloudSync?: boolean; // ডিফল্ট true: লগইন থাকলে দেখার অবস্থান Firebase-এ সেভ (ডিভাইস বদলালেও রিজিউম)
 }
 
 declare global {
@@ -29,7 +33,19 @@ const awake = async (on: boolean) => {
   } catch {}
 };
 
-export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = false, onProgress, onComplete, allowSeek = false, keepAwake = true }: YouTubePlayerProps) {
+export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = false, onProgress, onComplete, allowSeek = false, keepAwake = true, cloudSync = true }: YouTubePlayerProps) {
+  const { user } = useAuth();
+  const uid = user?.uid || null;
+  const cloudPosRef = useRef(0);
+  const lastCloudSaveRef = useRef(0);
+  const endedRef = useRef(false);
+  const savePos = useCallback((sec: number, force = false) => {
+    if (!cloudSync || !uid || !videoId) return;
+    const now = Date.now();
+    if (!force && now - lastCloudSaveRef.current < 15000) return;
+    lastCloudSaveRef.current = now;
+    setDoc(doc(db, 'userProgress', uid), { videoPos: { [videoId.trim()]: { s: Math.floor(sec), t: now } } }, { merge: true }).catch(() => {});
+  }, [cloudSync, uid, videoId]);
   const playerRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const maxTimeWatchedRef = useRef(startSeconds);
@@ -44,12 +60,12 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         const parsed = parseFloat(savedProgress);
         // If saved progress is more than startSeconds and not near the end (let's say 2 seconds buffer)
         // We don't have the duration yet, but we can at least return the saved time
-        return Math.max(startSeconds, parsed);
+        return Math.max(startSeconds, parsed, cloudPosRef.current);
       }
     } catch (e) {
       console.error("Error reading progress from localStorage", e);
     }
-    return startSeconds;
+    return Math.max(startSeconds, cloudPosRef.current);
   }, [videoId, startSeconds]);
 
   const startTracking = useCallback(() => {
@@ -73,11 +89,12 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
             localStorage.setItem(`yt_max_${videoId}`, String(maxTimeWatchedRef.current));
           }
 
+          savePos(currentTime);
           onProgress?.(currentTime);
         } catch (e) {}
       }
     }, 1000);
-  }, [onProgress, videoId, allowSeek]);
+  }, [onProgress, videoId, allowSeek, savePos]);
 
   const initPlayer = useCallback(() => {
     if (!containerRef.current || !videoId || !window.YT || !window.YT.Player) return;
@@ -134,6 +151,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         },
         onStateChange: (event: any) => {
           // If user manually plays or browser allows, try to unmute
+          if (event.data === window.YT.PlayerState.PAUSED) { try { savePos(event.target.getCurrentTime(), true); } catch {} }
           if (keepAwake) awake(event.data === window.YT.PlayerState.PLAYING || event.data === window.YT.PlayerState.BUFFERING);
           if (event.data === window.YT.PlayerState.PLAYING) {
             // Some browsers allow unmuting after the first interaction
@@ -144,6 +162,8 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
           }
           if (event.data === window.YT.PlayerState.ENDED) {
             localStorage.removeItem(`yt_progress_${videoId}`); localStorage.removeItem(`yt_max_${videoId}`);
+            endedRef.current = true;
+            savePos(0, true);
             onComplete?.();
           }
         },
@@ -182,9 +202,23 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
       }
     };
 
-    loadVideo();
+    // লগইন থাকলে আগে Firebase থেকে শেষ দেখার অবস্থান আনা (সর্বোচ্চ ২.৫ সেকেন্ড অপেক্ষা), তারপর প্লেয়ার চালু
+    let cancelled = false;
+    cloudPosRef.current = 0; endedRef.current = false;
+    if (cloudSync && uid && videoId) {
+      const timeout = new Promise<void>((r) => setTimeout(r, 2500));
+      const fetchPos = getDoc(doc(db, 'userProgress', uid)).then((snap) => {
+        const v: any = snap.exists() ? (snap.data() as any)?.videoPos?.[videoId.trim()] : null;
+        if (v && typeof v.s === 'number') cloudPosRef.current = v.s;
+      }).catch(() => {});
+      Promise.race([fetchPos, timeout]).then(() => { if (!cancelled) loadVideo(); });
+    } else {
+      loadVideo();
+    }
 
     return () => {
+      cancelled = true;
+      try { if (!endedRef.current && playerRef.current?.getCurrentTime) savePos(playerRef.current.getCurrentTime(), true); } catch {}
       if (timerRef.current) clearInterval(timerRef.current);
       awake(false);
       if (playerRef.current) {
@@ -193,7 +227,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         } catch (e) {}
       }
     };
-  }, [videoId, initPlayer, startSeconds]);
+  }, [videoId, initPlayer, startSeconds, uid, cloudSync, savePos]);
 
   return (
     <div className="w-full aspect-video rounded-3xl overflow-hidden bg-black shadow-2xl border border-white/10 relative group">
