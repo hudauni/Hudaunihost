@@ -67,6 +67,7 @@ const SURAH_AYAH_COUNTS: Record<number, number> = {
 };
 
 import { fetchBengaliTranslation } from '@/lib/quranTranslation';
+import { loadQuranIndex, searchQuran, type SearchHit } from '@/lib/quranSearch';
 
 export default function QuranClient() {
   const params = useParams();
@@ -156,31 +157,24 @@ export default function QuranClient() {
 
   // --- লেখা দিয়ে খোঁজা (আরবি/বাংলা): আপনার খোলা বা ফোনে সেভ থাকা সূরাগুলোর মধ্যে ---
   const [textQuery, setTextQuery] = useState('');
-  const [textResults, setTextResults] = useState<{ s: number; a: number; snip: string }[] | null>(null);
-  const stripAr = (t: string) => t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627');
-  const runTextSearch = () => {
+  const [textResults, setTextResults] = useState<SearchHit[] | null>(null);
+  const [textTotal, setTextTotal] = useState(0);
+  const [textLang, setTextLang] = useState<'ar' | 'bn'>('bn');
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchErr, setSearchErr] = useState('');
+  const runTextSearch = async () => {
     const q = textQuery.trim();
+    setSearchErr('');
     if (!q) { setTextResults(null); return; }
-    const pool = new Map<number, any>();
-    loadedSurahs.forEach((sd) => pool.set(sd.number, sd));
+    setSearchBusy(true);
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        if (k.startsWith('surah_data_')) {
-          try { const d = JSON.parse(localStorage.getItem(k) || '{}'); if (d?.number && !pool.has(d.number)) pool.set(d.number, d); } catch {}
-        }
-      }
-    } catch {}
-    const isAr = /[\u0600-\u06FF]/.test(q);
-    const qa = isAr ? stripAr(q) : q.toLowerCase();
-    const out: { s: number; a: number; snip: string }[] = [];
-    Array.from(pool.values()).sort((x, y) => x.number - y.number).forEach((sd) => {
-      (sd.ayahs || []).forEach((ay: any) => {
-        const hay = isAr ? stripAr(ay.text || '') : String(ay.translation || '').toLowerCase();
-        if (hay.includes(qa) && out.length < 40) out.push({ s: sd.number, a: ay.number, snip: String(ay.translation || ay.text).slice(0, 90) });
-      });
-    });
-    setTextResults(out);
+      await loadQuranIndex();
+      const r = searchQuran(q);
+      if (r) { setTextResults(r.hits); setTextTotal(r.total); setTextLang(r.lang); }
+    } catch {
+      setTextResults(null);
+      setSearchErr('খোঁজার ডেটা আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    } finally { setSearchBusy(false); }
   };
   const gotoResult = (r: { s: number; a: number }) => {
     setIsSearchOpen(false);
@@ -710,16 +704,19 @@ export default function QuranClient() {
           <div className="w-full max-w-md mt-2 bg-black/40 p-3 rounded-2xl border border-white/10">
             <div className="flex gap-2">
               <input value={textQuery} onChange={(e) => setTextQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') runTextSearch(); }} placeholder="শব্দ দিয়ে খুঁজুন (আরবি বা বাংলা)" className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm font-bengali focus:outline-none" />
-              <button type="button" onClick={runTextSearch} className="px-3 bg-emerald-600 text-white rounded-lg"><Search size={16} /></button>
+              <button type="button" onClick={runTextSearch} disabled={searchBusy} className="px-3 bg-emerald-600 text-white rounded-lg disabled:opacity-60">{searchBusy ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}</button>
             </div>
-            <p className="text-[10px] text-white/30 font-bengali mt-1">শুধু আপনার খোলা/ফোনে সেভ হওয়া সূরাগুলোর মধ্যে খোঁজে।</p>
+            <p className="text-[10px] text-white/30 font-bengali mt-1">পুরো কুরআনে (১১৪ সূরা) খোঁজে। আরবিতে হরকত ছাড়াই লিখুন। প্রথমবার ডেটা নামতে কয়েক সেকেন্ড লাগতে পারে।</p>
+            {searchErr && <p className="text-red-300 text-xs font-bengali mt-1">{searchErr}</p>}
+            <p className="text-[9px] text-white/20 mt-0.5">আরবি: Tanzil.net (CC BY 3.0) • বাংলা: Rowwad Translation Center, QuranEnc.com v1.1.2</p>
             {textResults && (
               <div className="mt-2 max-h-60 overflow-y-auto space-y-1 custom-scrollbar">
-                {textResults.length === 0 && <p className="text-white/40 text-xs font-bengali">কিছু পাওয়া যায়নি</p>}
+                {textResults.length === 0 && <p className="text-white/40 text-xs font-bengali">কিছু পাওয়া যায়নি। বাংলা খোঁজা রাওওয়াদ অনুবাদের শব্দে মেলে (যেমন "নামায" নয়, "সালাত"), অন্য বানানে চেষ্টা করুন।</p>}
+                {textResults.length > 0 && <p className="text-white/50 text-[11px] font-bengali">মোট {toBengaliNumber(textTotal)}টি আয়াত পাওয়া গেছে{textTotal > textResults.length ? `, প্রথম ${toBengaliNumber(textResults.length)}টি দেখানো হচ্ছে` : ''}{textLang === 'bn' ? ' (রাওওয়াদ অনুবাদে খোঁজা হয়েছে)' : ''}</p>}
                 {textResults.map((r) => (
                   <button key={`${r.s}-${r.a}`} type="button" onClick={() => gotoResult(r)} className="w-full text-left p-2 rounded-lg bg-white/5 hover:bg-white/10">
                     <span className="text-emerald-400 text-xs font-bold font-bengali">{BENGALI_SURAH_NAMES[r.s]} • {toBengaliNumber(r.a)}</span>
-                    <span className="block text-white/60 text-[11px] font-bengali truncate">{r.snip}</span>
+                    <span dir={r.lang === 'ar' ? 'rtl' : 'ltr'} className={`block text-white/60 font-bengali ${r.lang === 'ar' ? 'text-sm leading-relaxed' : 'text-[11px] line-clamp-2'}`}>{r.snip}</span>
                   </button>
                 ))}
               </div>
