@@ -1,5 +1,5 @@
 // অফলাইন নামাজের সময় ক্যালকুলেশন (ইন্টারনেট/API ছাড়াই)
-// পদ্ধতি: কারাচি (ফজর ১৮°, ইশা ১৮°), আসর হানাফি, ইসলামিক ফাউন্ডেশনের ঢাকা সারণির সাথে মিলিয়ে সূক্ষ্ম সমন্বয়।
+// পদ্ধতি: ফজর ১৮.৪°, ইশা ১৮°, আসর হানাফি; ৫টি তারিখের (মার্চ, জুলাই, ডিসেম্বর) প্রকাশিত ইসলামিক ফাউন্ডেশন-ভিত্তিক ঢাকার সময়ের সাথে মিলিয়ে সমন্বয় (±২ মিনিটের মধ্যে)।
 // সমন্বয়গুলো অনুমানভিত্তিক — অফিসিয়াল সারণির সাথে ১-২ মিনিট ফারাক হতে পারে; অ্যাডমিন সেটিংসে "মিনিট সমন্বয়" দেওয়া যাবে।
 
 export type Waqt = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'sunset' | 'maghrib' | 'isha';
@@ -9,7 +9,7 @@ export type Adjust = Partial<Record<Waqt | 'sehri', number>>;
 export const DHAKA = { lat: 23.7104, lng: 90.4074 };
 
 // ইসলামিক ফাউন্ডেশনের ঢাকা সারণির সাথে মিলাতে ডিফল্ট সমন্বয় (মিনিট)
-export const DEFAULT_ADJUST: Adjust = { fajr: 3, dhuhr: 3, maghrib: 4, isha: 1, sehri: -3 };
+export const DEFAULT_ADJUST: Adjust = { fajr: 4, sunrise: -1, dhuhr: 3, maghrib: 3, isha: 1, sehri: -3 };
 
 // বিভাগীয় অফসেট (ঢাকার তুলনায়, মিনিট) — জাগো নিউজ/ইসলামিক ফাউন্ডেশন সারণি অনুযায়ী
 export const DIVISIONS: { name: string; lat: number; lng: number; offset: number }[] = [
@@ -50,7 +50,8 @@ const tanD = (x: number) => Math.tan(rad(x));
 const acosD = (x: number) => deg(Math.acos(Math.max(-1, Math.min(1, x))));
 
 /** আজকের (স্থানীয়) তারিখের জন্য সময়, মিনিট-since-midnight (UTC+6 ধরে নয়, স্থানীয় টাইমজোন tz ঘণ্টায়) */
-export function computeDay(date: Date, lat: number, lng: number, tz = 6, adj: Adjust = DEFAULT_ADJUST, offsetMin = 0): DayTimes {
+export const ANGLES = { fajr: 18.4, isha: 18 };
+export function computeDay(date: Date, lat: number, lng: number, tz = 6, adj: Adjust = DEFAULT_ADJUST, offsetMin = 0, angles = ANGLES): DayTimes {
   const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
   const noonPos = sunPos(jd + 0.5);
   const noon = 12 + tz - lng / 15 - noonPos.eqt; // ঘণ্টা
@@ -63,8 +64,8 @@ export function computeDay(date: Date, lat: number, lng: number, tz = 6, adj: Ad
   const dh = noon;
   const sunrise = t(0.833, true, 6);
   const sunset = t(0.833, false, 18);
-  const fajrRaw = t(18, true, 5);
-  const ishaRaw = t(18, false, 19);
+  const fajrRaw = t(angles.fajr, true, 5);
+  const ishaRaw = t(angles.isha, false, 19);
   const asrRaw = (() => {
     const p = sunPos(jd + 15 / 24);
     const a = deg(Math.atan(1 / (2 + Math.tan(rad(Math.abs(lat - p.decl))))));
