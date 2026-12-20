@@ -118,7 +118,7 @@ export default function QuranReader({ id, initialAyah, onBack }: { id: number, i
       try { return JSON.parse(cachedData); } catch (e) { console.error(e); }
     }
 
-    const BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰনِ ٱلرَّحِيمِ";
+    const BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
     const alCloudUrl = `https://api.alquran.cloud/v1/surah/${surahId}/editions/quran-uthmani,${qari}`;
     const alCloudRes = await fetch(alCloudUrl);
     const alCloudJson = await alCloudRes.json();
@@ -136,7 +136,7 @@ export default function QuranReader({ id, initialAyah, onBack }: { id: number, i
           text = text.replace(BISMILLAH, "").trim();
         }
       }
-      const rawTranslation = quranComTranslationData[index]?.translations?.[0]?.text || "অনুবাদ পাওয়া যায়নি";
+      const rawTranslation = (trList && trList[index]) || "অনুবাদ পাওয়া যায়নি";
       const cleanTranslation = rawTranslation.replace(/<\/?[^>]+(>|$)/g, "");
       return { number: ayah.numberInSurah, text: text, translation: cleanTranslation, audio: audioData.ayahs[index].audio };
     });
