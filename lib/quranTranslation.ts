@@ -41,5 +41,12 @@ export async function fetchBengaliTranslation(surahId: string | number, expected
       if (out.length === expected && out.every((s: string) => s)) return out;
     } catch {}
   }
+  // ৩) তৃতীয় বিকল্প: jsDelivr CDN-এর স্ট্যাটিক ফাইল (fawazahmed0/quran-api, মুহিউদ্দিন খান) — কোনো API-কী লাগে না
+  try {
+    const j = await getJson(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ben-muhiuddinkhan/${surahId}.json`);
+    const arr = Array.isArray(j) ? j : (j?.chapter || j?.verses || []);
+    const out = (arr as any[]).map((x) => clean(x?.text || ''));
+    if (out.length === expected && out.every((t: string) => t)) return out;
+  } catch {}
   return null;
 }
