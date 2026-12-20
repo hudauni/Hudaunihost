@@ -42,6 +42,8 @@ interface UserData {
   role: string;
   associateId: number | string;
   createdAt: string;
+  mobile?: string;
+  joinName?: string;
 }
 
 export default function AdminUsersList() {
@@ -85,7 +87,20 @@ export default function AdminUsersList() {
     try {
       const q = query(collection(db, "users"), orderBy("associateId", "asc"));
       const snap = await getDocs(q);
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() })) as UserData[];
+      // জয়েন ডায়ালগে দেওয়া নাম ও মোবাইল (গোপন জায়গা; শুধু অ্যাডমিন পড়তে পারে)
+      const priv: Record<string, any> = {};
+      try {
+        const pSnap = await getDocs(collection(db, "userPrivate"));
+        pSnap.docs.forEach(p => { priv[p.id] = p.data(); });
+      } catch (e) {
+        console.error("Error fetching private info:", e);
+      }
+      const data = snap.docs.map(d => {
+        const u: any = { id: d.id, ...d.data() };
+        const pr = priv[u.uid || d.id];
+        if (pr) { u.mobile = pr.mobile || ""; u.joinName = pr.name || ""; }
+        return u;
+      }) as UserData[];
       setUsers(data);
 
       // Auto-open first user
@@ -174,6 +189,8 @@ export default function AdminUsersList() {
     return users.filter(u =>
       u.displayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      u.joinName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      u.mobile?.includes(searchQuery) ||
       u.associateId?.toString().includes(searchQuery)
     );
   }, [users, searchQuery]);
@@ -200,7 +217,7 @@ export default function AdminUsersList() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20" size={16} />
             <input
               type="text"
-              placeholder="নাম বা আইডি দিয়ে খুঁজুন..."
+              placeholder="নাম, আইডি বা মোবাইল দিয়ে খুঁজুন..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-white/5 border border-white/10 rounded-sm pl-10 pr-4 py-2 text-white text-xs outline-none focus:border-emerald-500/50 transition-all w-full md:w-64 font-bengali"
@@ -232,6 +249,10 @@ export default function AdminUsersList() {
               </div>
 
               <div className="hidden md:flex items-center gap-6">
+                <div className="text-right w-28">
+                  <p className="text-[7px] text-white/20 uppercase font-bold tracking-widest">Mobile</p>
+                  <h4 className="text-white/80 font-bold text-[10px] tracking-wider">{user.mobile || '—'}</h4>
+                </div>
                 <div className="text-right">
                   <p className="text-[7px] text-white/20 uppercase font-bold tracking-widest">ID</p>
                   <h4 className="text-white font-black text-[10px] tracking-widest">{user.associateId}</h4>
@@ -273,6 +294,11 @@ export default function AdminUsersList() {
               <div>
                 <h4 className="text-xl font-black text-white font-bengali">{selectedUser.displayName}</h4>
                 <p className="text-emerald-400/60 font-medium text-xs tracking-tight">{selectedUser.email}</p>
+                {(selectedUser.mobile || selectedUser.joinName) && (
+                  <p className="text-white/70 font-medium text-xs mt-1 font-bengali">
+                    {selectedUser.joinName ? selectedUser.joinName + ' · ' : ''}{selectedUser.mobile || ''}
+                  </p>
+                )}
               </div>
             </div>
 

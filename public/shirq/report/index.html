@@ -284,8 +284,8 @@ function renderLogin(){
   $('#app').innerHTML='<h1>হুদা ইউনিভার্সিটি | শির্ক ডিটেক্টর</h1><div class="card">'+
   (t?'<h2>শিক্ষক লগইন</h2><div class="field"><label>পাসওয়ার্ড</label><input id="tpw" type="password" autocomplete="off"></div><div class="err">'+esc(UI.err)+'</div><button class="btn" data-act="tlogin">প্রবেশ করুন</button> <button class="link" data-act="tolfs">শিক্ষার্থী লগইনে ফিরুন</button>'
   :'<h2>লগইন</h2><div class="field"><label>অ্যাসোসিয়েট আইডি</label><input id="lid" inputmode="numeric" autocomplete="off" value="'+esc(f.id||'')+'"><div class="hint">হুদা ইউনির অ্যাপে ঢুকলেই সবার উপরে আপনার নামের পাশে আপনার অ্যাসোসিয়েট আইডি দেওয়া আছে।</div></div>'+
-   '<div class="field"><label>মোবাইল নম্বর</label><input id="lmob" inputmode="tel" autocomplete="off" placeholder="01XXXXXXXXX" value="'+esc(f.mobile||'')+'"></div>'+
-   (UI.needName?'<div class="hl">আপনি নতুন। প্রথমবার নামটিও লিখুন।</div><div class="field"><label>আপনার নাম</label><input id="lname" autocomplete="off" value="'+esc(f.name||'')+'"></div>':'')+
+   '<div class="field"><label>মোবাইল নম্বর</label><input id="lmob" inputmode="tel" autocomplete="off" placeholder="01XXXXXXXXX (বিদেশি হলে +দেশের কোডসহ)" value="'+esc(f.mobile||'')+'"></div>'+
+   (IN_APP&&!getProfile()?'<div class="hl">অ্যাপের হোমে ‘জয়েন’ সম্পন্ন করলে এখানে আর আইডি-নম্বর লিখতে হবে না। চাইলে এখনই নিচে লিখেও ঢুকতে পারেন।</div>':'')+(UI.needName?'<div class="hl">আপনি নতুন। প্রথমবার নামটিও লিখুন।</div><div class="field"><label>আপনার নাম</label><input id="lname" autocomplete="off" value="'+esc(f.name||'')+'"></div>':'')+
    '<div class="err">'+esc(UI.err)+'</div><button class="btn" data-act="login">'+(UI.needName?'নিবন্ধন ও প্রবেশ':'প্রবেশ করুন')+'</button>'+
    '<p class="note">পরের বার থেকে নাম লাগবে না; এই ফোনে লগইন মনে থাকবে।</p><button class="link" data-act="tolteacher">শিক্ষক লগইন</button>')+'</div>'}
 
@@ -433,6 +433,7 @@ function cellHTML(m,d,i,dr,op){
   c+='</div><div class="stat" data-stat="'+i+'">'+statHTML(i,m,{day:d,values:dr.values})+'</div>';
   c+='<details><summary>বিস্তারিত</summary><p>'+esc(it[4])+'</p></details>';
   if(i===23)c+='<p class="note">অ্যাডমিনকে হোয়াটসঅ্যাপে নক দিন হুদা ইউনিভার্সিটির অ্যাপ থেকে। পরামর্শগুলো আপনার পরামর্শের তালিকায় যুক্ত করুন।</p><a class="btn sm wa" href="https://wa.me/'+ADMIN_WA+'" target="_blank" rel="noopener">হোয়াটসঅ্যাপে অ্যাডমিন</a>';
+  if(i===20)c+='<button class="btn" data-act="shareinv" style="margin-top:8px">ইনভাইটেশন মেসেজ শেয়ার করুন</button>';
   const L=it[3];
   if(L){
     const showAll=(i===18||i===12||i===19||i===21||i===23);
@@ -600,6 +601,7 @@ document.addEventListener('click',async e=>{
   case 'tolfs':UI.loginMode='student';UI.err='';render();break;
   case 'tlogin':UI.err='';await tLoad($('#tpw').value,false);break;
   case 'login':await doLogin();break;
+  case 'shareinv':await shareInvite();break;
   case 'logout':if(confirm('লগআউট করবেন?'))logout();break;
   case 'tlogout':T=null;TV=null;lsDel('shirq_t');UI.loginMode='student';render();break;
   case 'trefresh':if(TV)await tOpen(TV.student.id);else await tLoad(T.pw,false);break;
@@ -678,11 +680,51 @@ document.addEventListener('input',e=>{
     if($('#ov').classList.contains('on')){$('#ov').classList.remove('on');return}
     location.href='/'})}}catch(e){}})();
 
+
+// ---------- অ্যাপ প্রোফাইল ও ইনভাইটেশন শেয়ার ----------
+const IN_APP=(function(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}})();
+function getProfile(){try{const p=JSON.parse(lsGet('huda_profile')||'null');return(p&&p.id&&p.mobile)?p:null}catch(e){return null}}
+let INV=null;
+async function loadInvite(){
+  if(INV)return INV;
+  try{
+    const r=await fetch('https://firestore.googleapis.com/v1/projects/hudauni2u/databases/(default)/documents/settings/invite?key=AIzaSyCoeSRWcstzktaNSuiiH5YdYo4_6XMNfk0');
+    if(!r.ok)return null;
+    const j=await r.json(),f=j.fields||{},g=k=>(f[k]&&f[k].stringValue)||'';
+    INV={message:g('message'),whatsappLink:g('whatsappLink'),appLink:g('appLink')};
+    return INV}catch(e){return null}}
+function fillInvite(m,w,a){return String(m||'').split('{WHATSAPP_LINK}').join(w||'(হোয়াটসঅ্যাপ গ্রুপের লিংক)').split('{APP_LINK}').join(a||'https://hudauni.vercel.app/Huda_Uni.apk')}
+async function shareInvite(){
+  const inv=await loadInvite();
+  if(!inv||!inv.message){toast('ইনভাইটেশন মেসেজ এখনো সেট করা হয়নি বা আনা যায়নি। একটু পরে আবার চেষ্টা করুন।');return}
+  const text=fillInvite(inv.message,inv.whatsappLink,inv.appLink);
+  try{
+    const C=window.Capacitor,Sh=C&&C.Plugins&&C.Plugins.Share;
+    if(Sh&&Sh.share){await Sh.share({title:'হুদা ইউনি',text:text,dialogTitle:'ইনভাইটেশন শেয়ার করুন'});return}
+    if(navigator.share){await navigator.share({title:'হুদা ইউনি',text:text});return}
+  }catch(e){if(e&&(e.name==='AbortError'||/cancel/i.test(String(e.message||e))))return}
+  try{await navigator.clipboard.writeText(text);toast('মেসেজ কপি হয়েছে। এবার যেখানে ইচ্ছা পেস্ট করে পাঠান।')}
+  catch(e){window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}}
+
 // ---------- boot ----------
 (async function(){
   const tp=lsGet('shirq_t'),su=lsGet('shirq_user');
   if(tp){UI.loginMode='teacher';if(await tLoad(tp,true))return;UI.loginMode='student'}
-  if(su){try{const u=JSON.parse(su);const r=await api({action:'login',id:u.id,mobile:u.mobile});
+  // অ্যাপের প্রোফাইল থাকলে সেটি দিয়েই স্বয়ংক্রিয় লগইন (অ্যাকাউন্ট বদলালে নতুনটি)
+  const hp=getProfile();let su2=su;
+  if(hp){
+    let cur=null;try{cur=su?JSON.parse(su):null}catch(e){}
+    if(cur&&String(cur.id)!==String(hp.id)){lsDel('shirq_user');su2=null}
+    if(!su2){
+      try{
+        let r=await api({action:'login',id:hp.id,mobile:hp.mobile,name:''});
+        if(r.ok&&r.needName)r=await api({action:'login',id:hp.id,mobile:hp.mobile,name:hp.name||'সদস্য'});
+        if(r.ok&&r.state){S=r.state;afterState();lsSet('shirq_user',JSON.stringify({id:S.student.id,mobile:S.student.mobile}));su2=null;render();return}
+        if(!r.ok){UI.err=r.error;UI.form={id:String(hp.id),mobile:hp.mobile,name:hp.name||''}}
+      }catch(e){}
+    }
+  }
+  if(su2){try{const u=JSON.parse(su2);const r=await api({action:'login',id:u.id,mobile:u.mobile});
       if(r.ok&&r.state){S=r.state;afterState()}else if(r.authFail){lsDel('shirq_user')}else if(!r.ok){UI.err=r.error}}catch(e){}}
   render()})();
 </script>
