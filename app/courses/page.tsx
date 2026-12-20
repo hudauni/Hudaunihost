@@ -223,7 +223,7 @@ export default function CoursesPage() {
             <div className="flex-1 overflow-y-auto custom-scrollbar">
               <div className="w-full max-w-4xl mx-auto px-6 py-10 flex flex-col">
                 <div className="aspect-video w-full rounded-3xl overflow-hidden bg-black mb-10 shadow-2xl relative border border-white/10">
-                  <YouTubePlayer videoId={selectedCourse.youtubeId} autoplay={true} />
+                  <YouTubePlayer videoId={selectedCourse.youtubeId} />
                 </div>
 
                 <div className="flex flex-col space-y-8">

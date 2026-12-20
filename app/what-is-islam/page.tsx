@@ -76,7 +76,7 @@ export default function WhatIsIslamPage() {
                 <div key={video.id} className="w-full max-w-[280px] flex flex-col items-center">
                   <div className="w-full">
                     {playingVideoId === video.youtubeId ? (
-                      <YouTubePlayer videoId={video.youtubeId} autoplay={true} />
+                      <YouTubePlayer videoId={video.youtubeId} />
                     ) : (
                       <div
                         onClick={() => setPlayingVideoId(video.youtubeId)}
@@ -138,7 +138,7 @@ export default function WhatIsIslamPage() {
                   <div key={video.id} className="flex flex-col items-center group w-full">
                     <div className="w-full">
                       {playingVideoId === video.youtubeId ? (
-                        <YouTubePlayer videoId={video.youtubeId} autoplay={true} />
+                        <YouTubePlayer videoId={video.youtubeId} />
                       ) : (
                         <div
                           onClick={() => setPlayingVideoId(video.youtubeId)}

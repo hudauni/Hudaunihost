@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Play, X } from 'lucide-react';
 import Navbar from '@/components/Navbar';
+import YouTubePlayer from '@/components/YouTubePlayer';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 
@@ -158,20 +159,8 @@ export default function GoalsPage() {
               </button>
 
               <div className="relative w-full h-full">
-                <iframe
-                  src={`https://www.youtube.com/embed/${selectedVideo}?autoplay=1&modestbranding=1&rel=0`}
-                  title="YouTube video player"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className="w-full h-full"
-                ></iframe>
-
-                {/* --- RESPONSIVE OVERLAYS (Colored for testing) --- */}
-                <div className="absolute top-0 left-0 right-0 h-[30%] lg:h-[80px] z-[105] bg-red-500/20 pointer-events-auto cursor-default"></div>
-                <div className="absolute bottom-0 left-0 right-0 h-[20%] lg:h-[60px] z-[105] bg-red-500/20 pointer-events-auto cursor-default"></div>
-                <div className="absolute top-0 bottom-0 right-0 w-[30%] lg:w-[120px] z-[105] bg-blue-500/20 pointer-events-auto cursor-default"></div>
-                <div className="absolute top-0 bottom-0 left-0 w-[30%] lg:w-[120px] z-[105] bg-blue-500/20 pointer-events-auto cursor-default"></div>
+                {/* অদৃশ্য ক্লিক-সুরক্ষা, ভিডিও অবস্থান সেভ/রিজিউম ও সামনে সিক ব্লক YouTubePlayer-এর ভেতরেই আছে */}
+                <YouTubePlayer videoId={selectedVideo} key={selectedVideo} />
               </div>
             </div>
           </div>
