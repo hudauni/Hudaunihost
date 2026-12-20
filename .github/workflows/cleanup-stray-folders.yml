@@ -1,0 +1,37 @@
+name: Cleanup stray folders
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove top-level folders with non-English names
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          raw = subprocess.check_output(['git', 'ls-tree', '-d', '--name-only', '-z', 'HEAD'])
+          names = [n for n in raw.split(b'\0') if n]
+          stray = [n for n in names if any(b > 127 for b in n)]
+          print("Top-level folders:", [n.decode('utf8', 'replace') for n in names])
+          if not stray:
+              print("NOTHING_TO_REMOVE")
+              sys.exit(0)
+          for n in stray:
+              print("Removing:", n.decode('utf8', 'replace'))
+              subprocess.check_call(['git', 'rm', '-r', '-q', '--', n])
+          PY
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Remove stray mis-uploaded folders"
+            git push
+          fi
