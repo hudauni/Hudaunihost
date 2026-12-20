@@ -97,42 +97,65 @@ export default function InvitePage() {
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteEmail) return;
+    if (!inviteEmail || !user) return;
     setSubmitting(true);
 
     try {
-      // 1. Check if user exists by email
-      const q = query(collection(db, "users"), where("email", "==", inviteEmail.toLowerCase().trim()));
-      const snap = await getDocs(q);
+      const emailKey = inviteEmail.toLowerCase().trim();
+      let targetUid: string | null = null;
+      let targetName = "";
 
-      if (snap.empty) {
-        showAlert('error', 'ইউজার পাওয়া যায়নি', 'এই ইমেইল দিয়ে কোনো ইউজার রেজিস্ট্রেশন করা নেই।');
+      // ১. ইমেইল-সূচি থেকে খোঁজা (সব ইউজারের তালিকা পড়তে হয় না)
+      try {
+        const idxSnap = await getDoc(doc(db, "emailIndex", emailKey));
+        if (idxSnap.exists()) {
+          const idx: any = idxSnap.data();
+          targetUid = idx.uid || null;
+          targetName = idx.displayName || "";
+        }
+      } catch (err) { /* নিচে পুরোনো পদ্ধতিতে চেষ্টা হবে */ }
+
+      // ২. সূচিতে না পেলে পুরোনো পদ্ধতি (নিয়ম কঠোর হলে এটি আর কাজ করবে না, তখন "পাওয়া যায়নি" দেখাবে)
+      if (!targetUid) {
+        try {
+          const q = query(collection(db, "users"), where("email", "==", emailKey));
+          const snap = await getDocs(q);
+          if (!snap.empty) {
+            targetUid = snap.docs[0].id;
+            targetName = snap.docs[0].data().displayName || "";
+          }
+        } catch (err) { /* অনুমতি নেই — পাওয়া যায়নি ধরা হবে */ }
+      }
+
+      if (!targetUid) {
+        showAlert('error', 'ইউজার পাওয়া যায়নি', 'এই ইমেইল দিয়ে কোনো ইউজার রেজিস্ট্রেশন করা নেই।');
+      } else if (targetUid === user.uid) {
+        showAlert('error', 'অসম্ভব', 'আপনি নিজেকে ইনভাইট করতে পারবেন না।');
       } else {
-        const targetUserDoc = snap.docs[0];
-        const targetUserData = targetUserDoc.data();
-
-        if (targetUserDoc.id === user?.uid) {
-           showAlert('error', 'অসম্ভব', 'আপনি নিজেকে ইনভাইট করতে পারবেন না।');
-        } else if (targetUserData.referredBy) {
-          showAlert('error', 'ইতিমধ্যে রেফার করা', 'এই ইউজারকে ইতিমধ্যে অন্য কেউ রেফার করেছেন।');
-        } else {
-          // 2. Update the user with referredBy and referredPhone
-          await updateDoc(doc(db, "users", targetUserDoc.id), {
-            referredBy: user?.uid,
-            referrerName: user?.displayName || "Referrer",
+        try {
+          // ৩. রেফারেল যুক্ত করা (নিয়ম নিজেই নিশ্চিত করে যে আগে কেউ রেফার করেনি)
+          await updateDoc(doc(db, "users", targetUid), {
+            referredBy: user.uid,
+            referrerName: user.displayName || "Referrer",
             referredPhone: invitePhone || ""
           });
-
-          showAlert('success', 'সফল হয়েছে', `${targetUserData.displayName} কে সফলভাবে আপনার ইনভাইট লিস্টে যুক্ত করা হয়েছে।`);
-          setIsInviteModalOpen(false);
-          setInviteEmail("");
-          setInvitePhone("");
-          fetchInvitedUsers();
+        } catch (err: any) {
+          if (err?.code === 'permission-denied') {
+            showAlert('error', 'ইতিমধ্যে রেফার করা', 'এই ইউজারকে ইতিমধ্যে অন্য কেউ রেফার করেছেন।');
+            return;
+          }
+          throw err;
         }
+
+        showAlert('success', 'সফল হয়েছে', `${targetName || 'ইউজার'} কে সফলভাবে আপনার ইনভাইট লিস্টে যুক্ত করা হয়েছে।`);
+        setIsInviteModalOpen(false);
+        setInviteEmail("");
+        setInvitePhone("");
+        fetchInvitedUsers();
       }
     } catch (e) {
       console.error(e);
-      showAlert('error', 'ব্যর্থ হয়েছে', 'ইনভাইট সম্পন্ন করা সম্ভব হয়নি।');
+      showAlert('error', 'ব্যর্থ হয়েছে', 'ইনভাইট সম্পন্ন করা সম্ভব হয়নি।');
     } finally {
       setSubmitting(false);
     }

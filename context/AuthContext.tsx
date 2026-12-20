@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signInWithEmailAndPassword, signOut, User, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { auth, googleProvider, db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { Capacitor } from '@capacitor/core';
 
@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             if (userSnap.exists()) {
               setUserData(userSnap.data());
+              syncEmailIndex(firebaseUser, userSnap.data().displayName);
             } else {
               // 3. New User: Initialize Profile
               await initializeNewUser(firebaseUser);
@@ -81,18 +82,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    // ইনভাইটের জন্য ইমেইল-সূচি (সরাসরি users পড়তে না দিয়ে ইমেইল থেকে ইউজার খোঁজা যায়)
+    // প্রতি ডিভাইসে একবার; ব্যর্থ হলে চুপচাপ বাদ — লগইনে কোনো প্রভাব নেই
+    const syncEmailIndex = async (fu: User, name?: string) => {
+      try {
+        const em = (fu.email || '').toLowerCase().trim();
+        if (!em) return;
+        const flag = 'ei_' + fu.uid;
+        if (localStorage.getItem(flag) === '1') return;
+        await setDoc(doc(db, "emailIndex", em), { uid: fu.uid, displayName: name || fu.displayName || '' });
+        localStorage.setItem(flag, '1');
+      } catch (e) { /* নিয়ম চালু না থাকলে পরে আবার চেষ্টা হবে */ }
+    };
+
     const initializeNewUser = async (firebaseUser: User) => {
       try {
-        // Generate associateId (Find max existing + 1)
-        const q = query(collection(db, "users"), orderBy("associateId", "desc"), limit(1));
-        const snap = await getDocs(q);
-        let nextId = 10001;
+        // নতুন আইডি: আগে নিরাপদ কাউন্টার (counters/associateId) দিয়ে চেষ্টা; না পেলে পুরোনো পদ্ধতি
+        let nextId: number | null = null;
+        try {
+          nextId = await runTransaction(db, async (tx) => {
+            const cRef = doc(db, "counters", "associateId");
+            const cSnap = await tx.get(cRef);
+            if (!cSnap.exists()) throw new Error("no-counter");
+            const n = Number(cSnap.data().last) + 1;
+            if (isNaN(n)) throw new Error("bad-counter");
+            tx.update(cRef, { last: n });
+            return n;
+          });
+        } catch (e) {
+          nextId = null;
+        }
 
-        if (!snap.empty) {
-          const lastUser = snap.docs[0].data();
-          const lastId = parseInt(lastUser.associateId);
-          if (!isNaN(lastId)) {
-            nextId = lastId + 1;
+        if (nextId === null) {
+          // পুরোনো পদ্ধতি (Find max existing + 1)
+          const q = query(collection(db, "users"), orderBy("associateId", "desc"), limit(1));
+          const snap = await getDocs(q);
+          nextId = 10001;
+
+          if (!snap.empty) {
+            const lastUser = snap.docs[0].data();
+            const lastId = parseInt(lastUser.associateId);
+            if (!isNaN(lastId)) {
+              nextId = lastId + 1;
+            }
           }
         }
 
@@ -108,6 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         await setDoc(doc(db, "users", firebaseUser.uid), newUser);
         setUserData(newUser);
+        syncEmailIndex(firebaseUser, newUser.displayName);
       } catch (err) {
         console.error("Error initializing new user:", err);
       }

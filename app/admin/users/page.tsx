@@ -11,7 +11,8 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  getDoc
+  getDoc,
+  setDoc
 } from 'firebase/firestore';
 import {
   User,
@@ -78,6 +79,40 @@ export default function AdminUsersList() {
   const [userStats, setUserStats] = useState({ progress: 0, totalSadaka: 0, referralCount: 0 });
   const [referredUsers, setReferredUsers] = useState<any[]>([]);
   const [showReferrals, setShowReferrals] = useState(false);
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupMsg, setSetupMsg] = useState("");
+
+  // একবার চালানোর নিরাপত্তা সেটআপ: আইডি কাউন্টার ও ইমেইল-সূচি তৈরি
+  const runSecuritySetup = async () => {
+    setSetupBusy(true);
+    setSetupMsg("");
+    try {
+      let max = 10000;
+      users.forEach((u: any) => {
+        const n = parseInt(String(u.associateId));
+        if (!isNaN(n) && n > max) max = n;
+      });
+      const cRef = doc(db, "counters", "associateId");
+      const cSnap = await getDoc(cRef);
+      const cur = cSnap.exists() ? Number(cSnap.data().last) || 0 : 0;
+      const last = Math.max(cur, max);
+      await setDoc(cRef, { last });
+
+      let count = 0;
+      for (const u of users as any[]) {
+        const em = String(u.email || "").toLowerCase().trim();
+        if (!em) continue;
+        await setDoc(doc(db, "emailIndex", em), { uid: u.uid || u.id, displayName: u.displayName || "" });
+        count++;
+      }
+      setSetupMsg(`সম্পন্ন: আইডি কাউন্টার ${last}, ইমেইল-সূচিতে ${count} জন যুক্ত হয়েছে।`);
+    } catch (e: any) {
+      console.error(e);
+      setSetupMsg("ব্যর্থ: " + (e?.code || e?.message || "অজানা সমস্যা") + " — নতুন rules কনসোলে বসানো হয়েছে কি দেখুন।");
+    } finally {
+      setSetupBusy(false);
+    }
+  };
 
   useEffect(() => {
     fetchUsers();
@@ -222,6 +257,20 @@ export default function AdminUsersList() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-white/5 border border-white/10 rounded-sm pl-10 pr-4 py-2 text-white text-xs outline-none focus:border-emerald-500/50 transition-all w-full md:w-64 font-bengali"
             />
+          </div>
+        </div>
+
+        <div className="p-3 rounded-sm border border-white/10 bg-white/[0.03] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <p className="text-white/50 text-xs font-bengali">নিরাপত্তা সেটআপ (নতুন rules বসানোর পরে একবার চালান): আইডি কাউন্টার ও ইমেইল-সূচি তৈরি হবে।</p>
+          <div className="flex items-center gap-3">
+            {setupMsg && <span className="text-emerald-400 text-xs font-bengali">{setupMsg}</span>}
+            <button
+              onClick={runSecuritySetup}
+              disabled={setupBusy}
+              className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-4 py-2 rounded-sm text-xs font-bold font-bengali"
+            >
+              {setupBusy ? 'চলছে...' : 'সেটআপ চালান'}
+            </button>
           </div>
         </div>
 
