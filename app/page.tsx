@@ -6,7 +6,10 @@ import dynamic from 'next/dynamic';
 import { Play, Loader2, User, Zap, Bell, FileText, X, Info, Circle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import AssociateId from '@/components/AssociateId';
-import YouTubePlayer from '@/components/YouTubePlayer';
+import NoticeTicker from '@/components/NoticeTicker';
+import CalendarBar from '@/components/CalendarBar';
+import MembershipProgress from '@/components/MembershipProgress';
+import ShareAppButton from '@/components/ShareAppButton';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
@@ -32,12 +35,7 @@ export default function HomePage() {
   const { user, userData, loading: authLoading } = useAuth();
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [menuItems, setMenuItems] = useState<any[]>([]);
-  const [promoVideos, setPromoVideos] = useState<any[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
-  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
-
-  // Modal State for Video Details
-  const [selectedVideoDetails, setSelectedVideoDetails] = useState<{title: string, details: string} | null>(null);
 
   const [isDesktop, setIsDesktop] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -67,9 +65,6 @@ export default function HomePage() {
     return () => unsubscribe();
   }, [user, userData]);
 
-  // Refs for Autoplay Logic
-  const videoElementsRef = useRef<{[key: string]: HTMLDivElement | null}>({});
-
   useEffect(() => {
     setMounted(true);
     const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
@@ -84,74 +79,34 @@ export default function HomePage() {
     }
   }, [user, authLoading, router]);
 
-  // Facebook-style Autoplay on Scroll Logic (Plays only when in the center)
-  useEffect(() => {
-    if (promoVideos.length === 0) return;
-
-    const observerOptions = {
-      root: null,
-      rootMargin: '-45% 0% -45% 0%',
-      threshold: 0
-    };
-
-    const observerCallback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach((entry) => {
-        const videoId = entry.target.getAttribute('data-video-id');
-        if (entry.isIntersecting) {
-          if (videoId) {
-            setPlayingVideoId(videoId);
-          }
-        } else {
-          // If the video that was playing leaves the center area, stop it
-          setPlayingVideoId(current => (current === videoId ? null : current));
-        }
-      });
-    };
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions);
-
-    // Observe all video card elements
-    Object.values(videoElementsRef.current).forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [promoVideos]);
-
   useEffect(() => {
     async function fetchData() {
       if (!user) return;
 
       const cachedLogo = getCache('logoUrl');
       const cachedMenu = getCache('homeMenu');
-      const cachedVideos = getCache('homeVideos');
 
       if (cachedLogo) setLogoUrl(cachedLogo);
       if (cachedMenu) setMenuItems(cachedMenu);
-      if (cachedVideos) setPromoVideos(cachedVideos);
 
-      if (cachedLogo && cachedMenu && cachedVideos) {
+      if (cachedLogo && cachedMenu) {
         setDataLoading(false);
       }
 
       try {
-        const [settingsSnap, menuSnap, videosSnap] = await Promise.all([
+        const [settingsSnap, menuSnap] = await Promise.all([
           getDoc(doc(db, "settings", "general")),
-          getDocs(query(collection(db, "homeMenu"), orderBy("order", "asc"))),
-          getDocs(query(collection(db, "homeVideos"), orderBy("createdAt", "desc")))
+          getDocs(query(collection(db, "homeMenu"), orderBy("order", "asc")))
         ]);
 
         const fetchedLogo = settingsSnap.exists() ? settingsSnap.data().logoUrl : null;
         const fetchedMenu = menuSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const fetchedVideos = videosSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
         setLogoUrl(fetchedLogo);
         setMenuItems(fetchedMenu);
-        setPromoVideos(fetchedVideos);
 
         setCache('logoUrl', fetchedLogo);
         setCache('homeMenu', fetchedMenu);
-        setCache('homeVideos', fetchedVideos);
 
       } catch (e) {
         console.error("Error fetching homepage data:", e);
@@ -215,36 +170,38 @@ export default function HomePage() {
             </Link>
           </div>
 
+          {/* স্থির লোগো — বাকি অংশ স্ক্রল করলেও লোগো থাকবে */}
+          <div className="fixed top-3 left-0 right-0 z-40 flex justify-center pointer-events-none">
+            {logoUrl ? (
+              <div className="relative h-14 w-36"><img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-lg" /></div>
+            ) : (
+              <h1 className="text-2xl font-bold text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>Huda <span className="text-cyan-400">Uni</span></h1>
+            )}
+          </div>
+
           {/* Scrollable Content Area with Vanish Effect */}
           <div
-            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[85px] pb-20"
+            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[84px] pb-24"
             style={{
-              maskImage: 'linear-gradient(to bottom, transparent 0, transparent 55px, black 110px)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, transparent 55px, black 110px)',
+              maskImage: 'linear-gradient(to bottom, transparent 0, transparent 72px, black 96px)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, transparent 72px, black 96px)',
             }}
           >
             <div className="w-full max-w-[360px] mx-auto flex flex-col items-center px-4">
               <div className="flex flex-col items-center text-center space-y-1 w-full mb-4">
-                {logoUrl ? (
-                  <div className="relative h-16 w-40 mb-2">
-                    <img src={logoUrl} alt="Logo" className="h-full w-full object-contain" />
-                  </div>
-                ) : (
-                  <h1 className="text-3xl font-bold text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>
-                    Huda <span className="text-cyan-400">Uni</span>
-                  </h1>
-                )}
                 <div className="mt-3">
                   <p className="text-white/90 text-[11px] font-medium font-bengali leading-relaxed">
                     আসসালামু আলাইকুম {userData?.displayName || user?.displayName || user?.email?.split('@')[0]}!<br />
                     আপনার অ্যাসোসিয়েট আইডি - <AssociateId className="text-cyan-300 font-bold" />
                   </p>
                 </div>
+                <NoticeTicker />
               </div>
 
               {/* CONTENT AREA */}
               <div className="mt-2 w-full flex flex-col items-center">
                 <div className="mt-2 mb-1 shrink-0"><PrayerTimeCircle size={180} /></div>
+                <CalendarBar />
 
                 <div className="flex flex-col items-center space-y-3 w-full mt-2">
                   {menuItems.map((item) => {
@@ -261,60 +218,9 @@ export default function HomePage() {
                     );
                   })}
 
-                  {promoVideos.map((video) => (
-                    <div
-                      key={video.id}
-                      ref={(el) => { videoElementsRef.current[video.id] = el; }}
-                      data-video-id={video.youtubeId}
-                      className="w-full flex-shrink-0 space-y-1.5 pt-2"
-                    >
-                      <div className="w-full">
-                        {playingVideoId === video.youtubeId ? (
-                          <YouTubePlayer
-                            videoId={video.youtubeId}
-                            autoplay={true}
-                          />
-                        ) : (
-                          <div
-                            onClick={() => setPlayingVideoId(video.youtubeId)}
-                            className="relative aspect-video w-full rounded-xl overflow-hidden border border-white/10 shadow-xl bg-black group cursor-pointer"
-                          >
-                            <img
-                              src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
-                              alt={video.title}
-                              className="w-full h-full object-cover opacity-60"
-                            />
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                                <Play size={18} className="text-white fill-white ml-0.5" />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="w-full text-center px-4">
-                        <h4 className="text-white font-bold font-bengali text-[13px] drop-shadow-md leading-tight">{video.title}</h4>
-                      </div>
-
-                      <div className="flex gap-2 w-full">
-                        <button
-                          onClick={() => setSelectedVideoDetails({title: video.title, details: video.details})}
-                          className="flex-1 py-3 bg-black hover:bg-black/80 text-white border border-white/10 rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
-                        >
-                          <FileText size={14} className="text-emerald-400" /> বিবরণ
-                        </button>
-
-                        <Link
-                          href={video.enrollBtnUrl || `/enroll/?course=${encodeURIComponent(video.title)}`}
-                          className="flex-[2] py-3 bg-white text-black rounded-lg font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl active:scale-95 transition-all"
-                        >
-                          <Zap size={14} fill="currentColor" /> {video.enrollBtnText || "Enroll Now"}
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
+                  <ShareAppButton />
                 </div>
+                <MembershipProgress />
               </div>
             </div>
           </div>
@@ -350,6 +256,7 @@ export default function HomePage() {
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-3xl p-4 backdrop-blur-md shadow-2xl"><PrayerTimeCircle size={140} /></div>
                 </div>
+                <div className="w-[420px] space-y-2"><NoticeTicker /><CalendarBar /></div>
               </div>
             </div>
 
@@ -366,92 +273,14 @@ export default function HomePage() {
                   </MenuLink>
                 ))}
 
-                {isDesktop && promoVideos.map((video) => (
-                  <div
-                    key={video.id}
-                    ref={(el) => { videoElementsRef.current[video.id] = el; }}
-                    data-video-id={video.youtubeId}
-                    className="space-y-4 pt-10"
-                  >
-                    <div className="w-full">
-                      {playingVideoId === video.youtubeId ? (
-                        <YouTubePlayer
-                          videoId={video.youtubeId}
-                          autoplay={true}
-                        />
-                      ) : (
-                        <div
-                          onClick={() => setPlayingVideoId(video.youtubeId)}
-                          className="relative aspect-video rounded-3xl overflow-hidden border border-white/10 shadow-xl bg-black group cursor-pointer"
-                        >
-                          <img
-                            src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`}
-                            alt={video.title}
-                            className="w-full h-full object-cover opacity-40 group-hover:opacity-80 transition-all"
-                          />
-                          <div className="absolute inset-0 flex items-center justify-center"><Play size={40} className="text-white fill-white/20" /></div>
-                          <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent text-center">
-                            <h4 className="text-white font-bold text-lg font-bengali">{video.title}</h4>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex gap-4">
-                      <button
-                        onClick={() => setSelectedVideoDetails({title: video.title, details: video.details})}
-                        className="flex-1 py-4 bg-black hover:bg-black/80 text-white border border-white/10 rounded-xl font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all"
-                      >
-                        <FileText size={20} className="text-emerald-400" /> বিস্তারিত বিবরণ
-                      </button>
-
-                      <Link
-                        href={video.enrollBtnUrl || `/enroll/?course=${encodeURIComponent(video.title)}`}
-                        className="flex-[2] py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 shadow-xl transition-all"
-                      >
-                        <Zap size={18} fill="currentColor" /> {video.enrollBtnText || "Enroll Now"}
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+                <div className="pt-6"><MembershipProgress /></div>
+                <div className="pt-2 flex justify-center"><ShareAppButton /></div>
               </div>
             </div>
           </div>
         </div>
       </main>
 
-      {/* --- FULLSCREEN VIDEO DETAILS MODAL --- */}
-      {selectedVideoDetails && (
-        <div className="fixed inset-0 z-[100] bg-[#001a1a] animate-in slide-in-from-bottom duration-300 flex flex-col">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-[#002b2b]">
-            <h3 className="text-white font-bold font-bengali truncate mr-4">{selectedVideoDetails.title}</h3>
-            <button
-              onClick={() => setSelectedVideoDetails(null)}
-              className="p-2 bg-white/5 rounded-full text-white/60 hover:text-white"
-            >
-              <X size={24} />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-            <div className="max-w-2xl mx-auto space-y-6">
-              <div className="flex items-center gap-3 text-emerald-400 font-black uppercase tracking-[0.3em] text-xs">
-                <Info size={18} /> বিস্তারিত বিবরণ
-              </div>
-              <div className="text-white/80 leading-relaxed font-bengali text-lg whitespace-pre-wrap pb-20">
-                {selectedVideoDetails.details || "কোনো বিবরণ দেওয়া হয়নি।"}
-              </div>
-            </div>
-          </div>
-          <div className="p-6 bg-[#002b2b] border-t border-white/5">
-             <button
-               onClick={() => setSelectedVideoDetails(null)}
-               className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-bold uppercase tracking-widest shadow-xl"
-             >
-               বন্ধ করুন
-             </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

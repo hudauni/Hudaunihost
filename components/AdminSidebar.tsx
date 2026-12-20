@@ -21,7 +21,8 @@ import {
   ShoppingBag,
   Package,
   Bell,
-  MessageCircle
+  MessageCircle,
+  Megaphone
 } from 'lucide-react';
 
 const menuItems = [
@@ -49,6 +50,7 @@ const menuItems = [
   { name: 'Users', href: '/admin/users', icon: Users },
   { name: 'নোটিফিকেশন', href: '/admin/notifications', icon: Bell },
   { name: 'ইনভাইটেশন ও গ্রুপ', href: '/admin/invite', icon: MessageCircle },
+  { name: 'নোটিশ টিকার ও ক্যালেন্ডার', href: '/admin/ticker', icon: Megaphone },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 

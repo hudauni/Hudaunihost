@@ -8,6 +8,8 @@ interface YouTubePlayerProps {
   autoplay?: boolean;
   onProgress?: (seconds: number) => void;
   onComplete?: () => void;
+  allowSeek?: boolean; // ডিফল্ট false: সামনে এগিয়ে (ফরওয়ার্ড) সিক করা যাবে না
+  keepAwake?: boolean; // ডিফল্ট true: চলার সময় স্ক্রিন জাগ্রত
 }
 
 declare global {
@@ -17,7 +19,17 @@ declare global {
   }
 }
 
-export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = false, onProgress, onComplete }: YouTubePlayerProps) {
+const awake = async (on: boolean) => {
+  try {
+    const KA = (window as any).Capacitor?.Plugins?.KeepAwake;
+    if (KA) { on ? await KA.keepAwake() : await KA.allowSleep(); return; }
+    const w: any = (navigator as any);
+    if (on && w.wakeLock) { (window as any).__hudaLock = await w.wakeLock.request('screen'); }
+    else if (!on && (window as any).__hudaLock) { await (window as any).__hudaLock.release(); (window as any).__hudaLock = null; }
+  } catch {}
+};
+
+export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = false, onProgress, onComplete, allowSeek = false, keepAwake = true }: YouTubePlayerProps) {
   const playerRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const maxTimeWatchedRef = useRef(startSeconds);
@@ -48,17 +60,24 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         try {
           const currentTime = playerRef.current.getCurrentTime();
 
+          // সামনে এগিয়ে সিক ব্লক: দেখা সর্বোচ্চ সময়ের চেয়ে ২.৫ সেকেন্ডের বেশি সামনে গেলে ফিরিয়ে আনা হবে
+          if (!allowSeek && currentTime > maxTimeWatchedRef.current + 2.5) {
+            playerRef.current.seekTo(maxTimeWatchedRef.current, true);
+            return;
+          }
+          if (currentTime > maxTimeWatchedRef.current) maxTimeWatchedRef.current = currentTime;
+
           // Save progress every second
           if (currentTime > 0) {
             localStorage.setItem(`yt_progress_${videoId}`, currentTime.toString());
+            localStorage.setItem(`yt_max_${videoId}`, String(maxTimeWatchedRef.current));
           }
 
-          maxTimeWatchedRef.current = currentTime;
           onProgress?.(currentTime);
         } catch (e) {}
       }
     }, 1000);
-  }, [onProgress, videoId]);
+  }, [onProgress, videoId, allowSeek]);
 
   const initPlayer = useCallback(() => {
     if (!containerRef.current || !videoId || !window.YT || !window.YT.Player) return;
@@ -75,7 +94,8 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
 
     const origin = typeof window !== 'undefined' ? window.location.origin.replace(/\/$/, '') : '';
     const startTime = getInitialStartTime();
-    maxTimeWatchedRef.current = startTime;
+    let mx = startTime; try { mx = Math.max(startTime, parseFloat(localStorage.getItem(`yt_max_${videoId}`) || '0') || 0); } catch {}
+    maxTimeWatchedRef.current = mx;
 
     playerRef.current = new window.YT.Player(playerDiv, {
       videoId: videoId.trim(),
@@ -92,6 +112,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         start: Math.floor(startTime),
         origin: origin,
         enablejsapi: 1,
+        disablekb: 1,
       },
       events: {
         onReady: (event: any) => {
@@ -113,6 +134,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         },
         onStateChange: (event: any) => {
           // If user manually plays or browser allows, try to unmute
+          if (keepAwake) awake(event.data === window.YT.PlayerState.PLAYING || event.data === window.YT.PlayerState.BUFFERING);
           if (event.data === window.YT.PlayerState.PLAYING) {
             // Some browsers allow unmuting after the first interaction
             if (event.target.isMuted()) {
@@ -121,7 +143,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
             }
           }
           if (event.data === window.YT.PlayerState.ENDED) {
-            localStorage.removeItem(`yt_progress_${videoId}`);
+            localStorage.removeItem(`yt_progress_${videoId}`); localStorage.removeItem(`yt_max_${videoId}`);
             onComplete?.();
           }
         },
@@ -164,6 +186,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      awake(false);
       if (playerRef.current) {
         try {
           playerRef.current.destroy();

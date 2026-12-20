@@ -1,230 +1,79 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useId } from 'react';
+import React, { useState, useEffect, useId } from 'react';
+import Link from 'next/link';
+import { computeDay, forbiddenRanges, NAMES, bn, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
+import { getLoc, detectLoc } from '@/lib/loc';
 
-type PrayerTimes = {
-  Fajr: string;
-  Sunrise: string;
-  Dhuhr: string;
-  Asr: string;
-  Maghrib: string;
-  Isha: string;
-};
-
-const BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-const toBengaliNumber = (num: number | string) => {
-  return num.toString().split('').map(d => BENGALI_DIGITS[parseInt(d)] || d).join('');
-};
-
-const PRAYER_NAMES: Record<string, string> = {
-  Fajr: "ফজর",
-  Sunrise: "সূর্যোদয়",
-  Dhuhr: "যোহর",
-  Asr: "আসর",
-  Maghrib: "মাগরিব",
-  Isha: "ইশা",
-  Tahajjud: "তাহাজ্জুদ",
-  Ishraq: "ইশরাক",
-  Chasht: "চাশত",
-  Forbidden: "নিষিদ্ধ সময়"
-};
-
+// অফলাইনে নিজস্ব গণনায় চলে (API লাগে না) — লোকেশন সেভ থাকলে সেটা, নইলে ঢাকা
 export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
-  const componentId = useId().replace(/:/g, ""); // Standard way to generate unique IDs
-  const [mounted, setMounted] = useState(false);
-  const [timings, setTimings] = useState<PrayerTimes | null>(null);
-  const [timeLeft, setTimeLeft] = useState<{ h: number, m: number, s: number } | null>(null);
-  const [currentPrayer, setCurrentPrayer] = useState<string>("");
-  const [isForbidden, setIsForbidden] = useState(false);
-  const [percentage, setPercentage] = useState(0);
+  const cid = useId().replace(/:/g, '');
+  const [loc, setLocState] = useState(() => ({ lat: 23.7104, lng: 90.4074, name: 'ঢাকা' }));
+  const [tick, setTick] = useState<Date | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    const cached = localStorage.getItem('prayer_timings');
-    if (cached) setTimings(JSON.parse(cached));
+    setLocState(getLoc());
+    setTick(new Date());
+    detectLoc().then((l) => { if (l) setLocState(l); });
+    const t = setInterval(() => setTick(new Date()), 1000);
+    return () => clearInterval(t);
   }, []);
 
-  const fetchTimings = useCallback(async () => {
-    const getUrl = (lat?: number, lng?: number) => {
-      if (lat && lng) {
-        return `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=1&school=1`;
-      }
-      return 'https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=1&school=1';
+  let view: { prayerKey: string; forb: boolean; left: number; pct: number } | null = null;
+  if (tick) {
+    const day = (off: number): DayTimes => { const d = new Date(tick); d.setDate(d.getDate() + off); return computeDay(d, loc.lat, loc.lng, 6, DEFAULT_ADJUST); };
+    const y = day(-1), t = day(0), n = day(1);
+    const seq = (x: DayTimes, base: number) => ([
+      ['fajr', x.fajr], ['sunrise', x.sunrise], ['ishraq', x.ishraq], ['chasht', x.chasht], ['dhuhr', x.dhuhr], ['asr', x.asr], ['maghrib', x.maghrib], ['isha', x.isha],
+    ] as [string, number][]).map(([k, m]) => ({ k, s: (m + base) * 60 }));
+    const all = [...seq(y, -1440), ...seq(t, 0), ...seq(n, 1440)];
+    const now = tick.getHours() * 3600 + tick.getMinutes() * 60 + tick.getSeconds();
+    let ci = 0;
+    for (let i = 0; i < all.length; i++) if (now >= all[i].s) ci = i;
+    const cur = all[ci], nx = all[ci + 1];
+    const fr = forbiddenRanges(t).find((r) => now >= r.start * 60 && now < r.end * 60);
+    view = {
+      prayerKey: fr ? 'forbidden' : (cur.k === 'isha' && ci < 8 ? 'tahajjud' : cur.k),
+      forb: !!fr,
+      left: nx.s - now,
+      pct: Math.max(0, Math.min(100, ((now - cur.s) / (nx.s - cur.s)) * 100)),
     };
-
-    const performFetch = async (lat?: number, lng?: number) => {
-      try {
-        const res = await fetch(getUrl(lat, lng));
-        const data = await res.json();
-        if (data.data) {
-          setTimings(data.data.timings);
-          localStorage.setItem('prayer_timings', JSON.stringify(data.data.timings));
-        }
-      } catch (error) {
-        console.error("Failed to fetch timings:", error);
-      }
-    };
-
-    // Try to get user location
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          performFetch(latitude, longitude);
-        },
-        (error) => {
-          console.warn("Location access denied or error, falling back to Dhaka:", error.message);
-          performFetch(); // Fallback to Dhaka
-        },
-        { timeout: 10000 }
-      );
-    } else {
-      performFetch(); // Geolocation not supported, fallback to Dhaka
-    }
-  }, []);
-
-  useEffect(() => {
-    if (mounted) fetchTimings();
-  }, [mounted, fetchTimings]);
-
-  useEffect(() => {
-    if (!timings) return;
-
-    const timer = setInterval(() => {
-      const now = new Date();
-      const currentSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-
-      const timeToSeconds = (t: string) => {
-        const [h, m] = t.split(':').map(Number);
-        return h * 3600 + m * 60;
-      };
-
-      const sunrise = timeToSeconds(timings.Sunrise);
-      const dhuhr = timeToSeconds(timings.Dhuhr);
-      const maghrib = timeToSeconds(timings.Maghrib);
-
-      // সালাতের নিষিদ্ধ সময় ক্যালকুলেশন (আপনার ইমেজ অনুযায়ী সুনির্দিষ্ট অফসেট)
-      const forbiddenRanges = [
-        // ১. সূর্যোদয়ের সময় (সকাল): সূর্যোদয় থেকে ১৫ মিনিট পর্যন্ত
-        { start: sunrise, end: sunrise + 15 * 60 },
-
-        // ২. দ্বিপ্রহরের সময় (দুপুর): যুহর শুরুর ১৪ মিনিট আগে থেকে ১ মিনিট আগে পর্যন্ত
-        { start: dhuhr - 14 * 60, end: dhuhr - 1 * 60 },
-
-        // ৩. সূর্যাস্তের সময় (সন্ধ্যা): মাগরিব শুরুর ১৫ মিনিট আগে থেকে ১ মিনিট আগে পর্যন্ত
-        { start: maghrib - 15 * 60, end: maghrib - 1 * 60 }
-      ];
-
-      const activeForbidden = forbiddenRanges.find(r => currentSeconds >= r.start && currentSeconds < r.end);
-
-      const prayerSequence = [
-        { name: 'Fajr', time: timeToSeconds(timings.Fajr) },
-        { name: 'Sunrise', time: sunrise },
-        { name: 'Ishraq', time: sunrise + 15 * 60 }, // সূর্যোদয়ের ১৫ মিনিট পর
-        { name: 'Chasht', time: sunrise + 60 * 60 }, // সূর্যোদয়ের ৬০ মিনিট পর
-        { name: 'Dhuhr', time: dhuhr },
-        { name: 'Asr', time: timeToSeconds(timings.Asr) },
-        { name: 'Maghrib', time: maghrib },
-        { name: 'Isha', time: timeToSeconds(timings.Isha) }
-      ];
-
-      let currentIdx = -1;
-      for (let i = 0; i < prayerSequence.length; i++) {
-        if (currentSeconds >= prayerSequence[i].time) currentIdx = i;
-      }
-
-      const nextIdx = (currentIdx + 1) % prayerSequence.length;
-      let nextTime = prayerSequence[nextIdx].time;
-      let startTime = prayerSequence[currentIdx === -1 ? prayerSequence.length - 1 : currentIdx].time;
-
-      if (currentIdx === prayerSequence.length - 1) {
-        nextTime += 24 * 3600;
-      } else if (currentIdx === -1) {
-        startTime -= 24 * 3600;
-      }
-
-      const diff = Math.abs(nextTime - currentSeconds);
-      const totalPeriod = nextTime - startTime;
-
-      const prayerKey = activeForbidden
-        ? 'Forbidden'
-        : (currentIdx === -1 ? 'Tahajjud' : prayerSequence[currentIdx].name);
-
-      setIsForbidden(!!activeForbidden);
-      setCurrentPrayer(prayerKey);
-
-      setTimeLeft({
-        h: Math.floor(diff / 3600),
-        m: Math.floor((diff % 3600) / 60),
-        s: diff % 60
-      });
-      setPercentage(Math.max(0, Math.min(100, 100 - (diff / totalPeriod) * 100)));
-
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [timings]);
-
+  }
+  const label = (k: string) => (k === 'forbidden' ? 'নিষিদ্ধ সময়' : k === 'tahajjud' ? 'তাহাজ্জুদ' : NAMES[k] || k);
   const radius = size * 0.4;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percentage / 100) * circumference;
+  const circ = 2 * Math.PI * radius;
+  const off = circ - ((view?.pct || 0) / 100) * circ;
+  const diff = view?.left ?? 0;
+  const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = diff % 60;
+  const p2 = (n: number) => bn(String(n).padStart(2, '0'));
 
   return (
-    <div className="flex flex-col items-center justify-center font-bengali select-none">
+    <Link href="/prayer/" className="flex flex-col items-center justify-center font-bengali select-none">
       <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
         <svg className="absolute transform -rotate-90" width={size} height={size}>
           <defs>
-            <linearGradient id={`liquidGrad-${componentId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={isForbidden ? "#ef4444" : "#0ea5e9"} />
-              <stop offset="50%" stopColor={isForbidden ? "#f87171" : "#22d3ee"} />
-              <stop offset="100%" stopColor={isForbidden ? "#ef4444" : "#0ea5e9"} />
+            <linearGradient id={`g-${cid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor={view?.forb ? '#ef4444' : '#0ea5e9'} />
+              <stop offset="50%" stopColor={view?.forb ? '#f87171' : '#22d3ee'} />
+              <stop offset="100%" stopColor={view?.forb ? '#ef4444' : '#0ea5e9'} />
             </linearGradient>
           </defs>
-
-          {/* Tube Case */}
-          <circle cx={size/2} cy={size/2} r={radius} stroke="rgba(0,0,0,0.2)" strokeWidth={size*0.12} fill="transparent" />
-
-          {/* Progress Liquid - Using unique ID */}
-          {timeLeft && (
-            <circle
-              cx={size / 2} cy={size / 2} r={radius}
-              stroke={`url(#liquidGrad-${componentId})`}
-              strokeWidth={size * 0.1}
-              strokeDasharray={circumference}
-              strokeDashoffset={offset}
-              strokeLinecap="butt"
-              fill="transparent"
-              className="transition-all duration-1000 ease-linear"
-            />
-          )}
-
-          {/* Highlights */}
-          <circle cx={size/2} cy={size/2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={size*0.04} fill="transparent" />
+          <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(0,0,0,0.2)" strokeWidth={size * 0.12} fill="transparent" />
+          {view && <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#g-${cid})`} strokeWidth={size * 0.1} strokeDasharray={circ} strokeDashoffset={off} fill="transparent" className="transition-all duration-1000 ease-linear" />}
+          <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={size * 0.04} fill="transparent" />
         </svg>
-
         <div className="z-10 text-center flex flex-col items-center justify-center w-full px-6 pointer-events-none">
-          <p className={`font-black leading-tight drop-shadow-md ${isForbidden ? 'text-red-400' : 'text-white'}`}
-             style={{ fontSize: size * 0.11 }}>
-            {timeLeft ? PRAYER_NAMES[currentPrayer] : "---"}
-          </p>
-          <p className="text-white/40 font-semibold mb-1" style={{ fontSize: size * 0.06 }}>
-            {isForbidden ? "নামাজ পড়া নিষেধ" : "শেষ হতে বাকি"}
-          </p>
-          <div className="text-white font-bold leading-none flex items-center justify-center" style={{ fontSize: size * 0.10 }}>
-            {timeLeft ? (
-              <>
-                <span className="w-[1.1em] text-center">{toBengaliNumber(timeLeft.h.toString().padStart(2, '0'))}</span>
-                <span className="mx-1 opacity-70 font-black">:</span>
-                <span className="w-[1.1em] text-center">{toBengaliNumber(timeLeft.m.toString().padStart(2, '0'))}</span>
-                <span className="mx-1 opacity-70 font-black">:</span>
-                <span className={`${isForbidden ? 'text-red-400' : 'text-cyan-400'} w-[1.1em] text-center`}>{toBengaliNumber(timeLeft.s.toString().padStart(2, '0'))}</span>
-              </>
-            ) : (
-              <span className="opacity-10 text-[0.8em]">০০:০০:০০</span>
-            )}
+          <p className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.11 }}>{view ? label(view.prayerKey) : '---'}</p>
+          <p className="text-white/40 font-semibold mb-1" style={{ fontSize: size * 0.06 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
+          <div className="text-white font-bold leading-none flex items-center justify-center" style={{ fontSize: size * 0.1 }}>
+            {view ? (<>
+              <span className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-1 opacity-70 font-black">:</span>
+              <span className="w-[1.1em] text-center">{p2(mm)}</span><span className="mx-1 opacity-70 font-black">:</span>
+              <span className={`${view.forb ? 'text-red-400' : 'text-cyan-400'} w-[1.1em] text-center`}>{p2(ss)}</span>
+            </>) : <span className="opacity-10 text-[0.8em]">০০:০০:০০</span>}
           </div>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
