@@ -6,11 +6,11 @@ const config: CapacitorConfig = {
   webDir: 'out',
   server: {
     // অ্যাপ এখন সরাসরি ওয়েবসাইট থেকে চলে: সাইট আপডেট করলেই অ্যাপে আপডেট চলে আসে
-    url: 'https://hudaunihost.hudauni819.workers.dev',
+    url: 'https://hudauni.hudauni.workers.dev',
     androidScheme: 'https',
     // ইন্টারনেট না থাকলে এই পেজ দেখাবে (android-fallback/index.html)
     errorPath: 'offline.html',
-    allowNavigation: ['hudaunihost.hudauni819.workers.dev', 'hudauni.vercel.app']
+    allowNavigation: ['hudauni.hudauni.workers.dev', 'hudauni.vercel.app']
   },
   plugins: {
     GoogleAuth: {

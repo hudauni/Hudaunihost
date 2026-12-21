@@ -693,7 +693,7 @@ async function loadInvite(){
     const j=await r.json(),f=j.fields||{},g=k=>(f[k]&&f[k].stringValue)||'';
     INV={message:g('message'),whatsappLink:g('whatsappLink'),appLink:g('appLink')};
     return INV}catch(e){return null}}
-function fillInvite(m,w,a){return String(m||'').split('{WHATSAPP_LINK}').join(w||'(হোয়াটসঅ্যাপ গ্রুপের লিংক)').split('{APP_LINK}').join(a||'https://hudaunihost.hudauni819.workers.dev/Huda_Uni.apk')}
+function fillInvite(m,w,a){return String(m||'').split('{WHATSAPP_LINK}').join(w||'(হোয়াটসঅ্যাপ গ্রুপের লিংক)').split('{APP_LINK}').join(a||'https://hudauni.hudauni.workers.dev/Huda_Uni.apk')}
 async function shareInvite(){
   const inv=await loadInvite();
   if(!inv||!inv.message){toast('ইনভাইটেশন মেসেজ এখনো সেট করা হয়নি বা আনা যায়নি। একটু পরে আবার চেষ্টা করুন।');return}

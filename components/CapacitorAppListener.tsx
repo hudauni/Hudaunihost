@@ -34,7 +34,7 @@ export default function CapacitorAppListener() {
       const urlListener = CapacitorApp.addListener('appUrlOpen', (e: any) => {
         try {
           const u = new URL(e.url);
-          const okHosts = [window.location.host, 'hudauni.vercel.app', 'hudaunihost.hudauni819.workers.dev'];
+          const okHosts = [window.location.host, 'hudauni.vercel.app', 'hudauni.hudauni.workers.dev'];
           if (okHosts.includes(u.host)) router.push(u.pathname + u.search + u.hash);
         } catch {}
       });
