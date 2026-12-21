@@ -46,7 +46,7 @@ export default function MembershipProgress({ showNext = true }: { showNext?: boo
   };
 
   return (
-    <div className="w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-3 mt-3">
+    <div className="w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl p-3 mt-3">
       <div className="flex items-center justify-between mb-1.5">
         <h3 className="font-black text-[15px] font-bengali bg-gradient-to-r from-amber-300 via-emerald-300 to-cyan-300 bg-clip-text text-transparent">আমার শেখার অগ্রগতি</h3>
         <span className="text-emerald-300 text-[12px] font-bold font-bengali">{bn(doneN)}/{bn(total)} টাস্ক • {bn(pct)}%</span>

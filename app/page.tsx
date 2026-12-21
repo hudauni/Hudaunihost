@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Play, Loader2, User, Zap, Bell, FileText, X, Info, Circle } from 'lucide-react';
+import { Play, Loader2, User, Zap, Bell, FileText, X, Info, Circle, CircleDot } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import AssociateId from '@/components/AssociateId';
 import NoticeTicker from '@/components/NoticeTicker';
@@ -158,25 +158,25 @@ export default function HomePage() {
 
         <div className="lg:hidden relative z-10 w-full h-screen overflow-hidden">
           {/* Header Action Buttons Wrapper - Fixed to stay at top */}
-          <div className="fixed top-6 left-6 flex items-center z-50 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 shadow-2xl">
-            {/* Notification Icon — বাম কোণায় */}
+          <div className="fixed top-6 left-6 flex items-center z-50">
+            {/* Notification Icon — বাম কোণায়, স্বচ্ছ কাচের মতো */}
             <Link
               href="/notifications"
-              className="relative p-2.5 bg-white/5 hover:bg-white/10 rounded-full active:scale-90 transition-all"
+              className="relative p-3 bg-white/[0.06] backdrop-blur-sm border border-amber-200/30 rounded-full active:scale-90 transition-all"
             >
-              <Bell size={20} className="text-white" />
+              <Bell size={20} className="text-amber-200" />
               {unreadCount > 0 && (
                 <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-black animate-pulse"></span>
               )}
             </Link>
           </div>
-          <div className="fixed top-6 right-6 flex items-center z-50 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 shadow-2xl">
-            {/* Profile Icon */}
+          <div className="fixed top-6 right-6 flex items-center z-50">
+            {/* Profile Icon — স্বচ্ছ, কোনো ছবি/ইমোজি নেই */}
             <Link
               href="/profile"
-              className="p-2.5 bg-gradient-to-br from-[#d4af37] via-[#f9d71c] to-[#b8860b] rounded-full active:scale-90 transition-all shadow-lg"
+              className="p-3 bg-white/[0.06] backdrop-blur-sm border border-amber-200/30 rounded-full active:scale-90 transition-all"
             >
-              <Circle size={20} className="text-[#1a472a] stroke-[2.5]" />
+              <CircleDot size={20} className="text-amber-200" />
             </Link>
           </div>
 
@@ -186,11 +186,10 @@ export default function HomePage() {
           >
             <div className="w-full max-w-[360px] mx-auto flex flex-col items-center px-4">
               <div className="flex flex-col items-center text-center space-y-1 w-full mb-4">
-                <div className="mt-3">
-                  <p className="text-white/90 text-[11px] font-medium font-bengali leading-relaxed">
-                    আসসালামু আলাইকুম {userData?.displayName || user?.displayName || user?.email?.split('@')[0]}!<br />
-                    আপনার অ্যাসোসিয়েট আইডি - <AssociateId className="text-cyan-300 font-bold" />
-                  </p>
+                <div className="mt-3 flex flex-col items-center gap-0.5 font-bengali">
+                  <span className="text-amber-200/90 text-[13px] font-medium">আসসালামু আলাইকুম</span>
+                  <span className="text-white text-[20px] font-black leading-tight">{userData?.displayName || user?.displayName || user?.email?.split('@')[0]}</span>
+                  <span className="text-white/85 text-[13px] font-medium">অ্যাসোসিয়েট আইডি - <AssociateId className="text-cyan-300 font-bold" /></span>
                 </div>
                 <NoticeTicker />
               </div>
@@ -208,7 +207,7 @@ export default function HomePage() {
                       <MenuLink
                         key={item.id}
                         href={href}
-                        className="relative w-full max-w-[320px] py-3 px-6 bg-white/5 backdrop-blur-xl rounded-full flex items-center justify-between border border-white/10 shadow-lg active:scale-95 transition-all flex-shrink-0"
+                        className="relative w-full max-w-[320px] py-3 px-6 bg-gradient-to-r from-white/5 via-amber-200/[0.07] to-white/5 backdrop-blur-xl rounded-full flex items-center justify-between border border-amber-200/25 shadow-lg active:scale-95 transition-all flex-shrink-0"
                       >
                         <span className="text-white text-[14px] font-bold tracking-wide flex-1 text-center font-bengali">{item.title}</span>
                       </MenuLink>

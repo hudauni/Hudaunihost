@@ -27,3 +27,12 @@ body {
 .dir-rtl {
   direction: rtl;
 }
+
+/* অ্যাডমিন থেকে নির্বাচিত ফন্ট ও লেখার রং (settings/theme) */
+html[data-appfont] body,
+html[data-appfont] .font-bengali,
+html[data-appfont] .font-sans {
+  font-family: var(--app-font) !important;
+}
+html[data-apptext] body { color: var(--app-text); }
+html[data-apptext] .text-white { color: var(--app-text) !important; }

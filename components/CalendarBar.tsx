@@ -33,7 +33,7 @@ export default function CalendarBar() {
     ramadan = { sehri: t.sehri, iftar: t.maghrib };
   }
   return (
-    <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl px-3 py-2 text-center active:scale-95 transition-all">
+    <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-3 py-2 text-center active:scale-95 transition-all">
       {/* উপরে মাঝখানে হাইলাইট: আরবি (হিজরি) তারিখ এক লাইনে */}
       {c.hijriBn && (
         <div className="mx-auto inline-block px-4 py-1.5 rounded-3xl bg-amber-400/15 border border-amber-300/30 leading-snug">
