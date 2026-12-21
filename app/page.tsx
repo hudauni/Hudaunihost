@@ -147,7 +147,7 @@ export default function HomePage() {
             }}
           ></div>
           {/* লোগো ব্যাকগ্রাউন্ডের সাথে স্থির; স্ক্রল করা অংশ লোগোর উপর দিয়ে যাবে (উচ্চতা বদলাতে top-[..px] বদলান) */}
-          <div className="absolute top-[34px] left-0 right-0 flex justify-center pointer-events-none">
+          <div className="absolute top-[68px] left-0 right-0 flex justify-center pointer-events-none">
             {logoUrl ? (
               <div className="relative h-16 w-40"><img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-lg" /></div>
             ) : (
@@ -158,8 +158,8 @@ export default function HomePage() {
 
         <div className="lg:hidden relative z-10 w-full h-screen overflow-hidden">
           {/* Header Action Buttons Wrapper - Fixed to stay at top */}
-          <div className="fixed top-6 right-6 flex items-center gap-2 z-50 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 shadow-2xl">
-            {/* Notification Icon */}
+          <div className="fixed top-6 left-6 flex items-center z-50 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 shadow-2xl">
+            {/* Notification Icon — বাম কোণায় */}
             <Link
               href="/notifications"
               className="relative p-2.5 bg-white/5 hover:bg-white/10 rounded-full active:scale-90 transition-all"
@@ -169,7 +169,8 @@ export default function HomePage() {
                 <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-black animate-pulse"></span>
               )}
             </Link>
-
+          </div>
+          <div className="fixed top-6 right-6 flex items-center z-50 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/10 shadow-2xl">
             {/* Profile Icon */}
             <Link
               href="/profile"
@@ -181,7 +182,7 @@ export default function HomePage() {
 
           {/* Scrollable Content Area with Vanish Effect */}
           <div
-            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[112px] pb-24"
+            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[150px] pb-24"
           >
             <div className="w-full max-w-[360px] mx-auto flex flex-col items-center px-4">
               <div className="flex flex-col items-center text-center space-y-1 w-full mb-4">

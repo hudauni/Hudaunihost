@@ -97,7 +97,7 @@ export default function HomeVideoFeed() {
   return (
     <div className="w-full mt-3 space-y-3">
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-white font-bold text-[13px] font-bengali border-l-2 border-emerald-400 pl-2">মেম্বারশিপ ভিডিও</h3>
+        <h3 className="font-black text-[16px] leading-snug font-bengali bg-gradient-to-r from-amber-300 via-emerald-300 to-cyan-300 bg-clip-text text-transparent">{(cur || vids[0]).taskTitle}</h3>
         <span className="text-emerald-300 text-[11px] font-bold font-bengali">{bn(doneN)}/{bn(total)} সম্পন্ন</span>
       </div>
       {vids.map((v, i) => {
@@ -105,7 +105,7 @@ export default function HomeVideoFeed() {
         const showTask = i === 0 || vids[i - 1].taskId !== v.taskId;
         return (
           <div key={v.key}>
-            {showTask && <p className="text-[11px] text-cyan-200/80 font-bengali font-bold px-1 mb-1.5 mt-1">{v.taskTitle}</p>}
+            {showTask && i > 0 && <p className="text-[11px] text-cyan-200/80 font-bengali font-bold px-1 mb-1.5 mt-1">{v.taskTitle}</p>}
             {active ? (
               <div className="rounded-3xl border border-emerald-500/40 bg-white/[0.04] p-2 shadow-lg">
                 <YouTubePlayer key={v.key} videoId={v.ytId} startSeconds={startSec} onProgress={onProg} onComplete={onDone} />

@@ -50,6 +50,7 @@ export function calendarLines(d: Date, hijriOffset = -1) {
     enMonthYear: `${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
     en: `${WD_EN[wd]}, ${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
     ar: h ? `${WD_AR[wd]}، ${toArDigits(h.day)} ${HJ_MONTHS_AR[h.month - 1]} ${toArDigits(h.year)} هـ` : '',
+    arHijri: h ? `${toArDigits(h.day)} ${HJ_MONTHS_AR[h.month - 1]} ${toArDigits(h.year)} هـ` : '',
     hijriBn: h ? `${bn(h.day)} ${HJ_MONTHS_BN[h.month - 1]} ${bn(h.year)} হিজরি` : '',
     hijriEn: h ? `${h.day} ${HJ_MONTHS_EN[h.month - 1]} ${h.year} AH` : '',
     hijri: h,

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, RotateCcw } from 'lucide-react';
 
 interface YouTubePlayerProps {
   videoId: string;
@@ -260,6 +260,11 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
       if (st === 1 || st === 3) pl.pauseVideo(); else pl.playVideo();
     } catch {}
   };
+  const back10 = () => {
+    const pl = playerRef.current;
+    if (!pl || !pl.getCurrentTime) return;
+    try { pl.seekTo(Math.max(0, pl.getCurrentTime() - 10), true); } catch {}
+  };
   const mmss = (t: number) => { const x = Math.max(0, Math.floor(t)); const m = Math.floor(x / 60), sc = x % 60; return `${m}:${String(sc).padStart(2, '0')}`; };
   const pct = durT > 0 ? Math.min(100, (curT / durT) * 100) : 0;
 
@@ -299,6 +304,9 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
       <div className="absolute bottom-0 left-0 right-0 z-20 flex items-center gap-3 px-3 py-2 bg-gradient-to-t from-black/85 to-transparent">
         <button type="button" onClick={toggle} aria-label={playing ? 'বিরতি' : 'চালু'} className="w-9 h-9 shrink-0 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition-all">
           {playing ? <Pause size={18} className="text-white" /> : <Play size={18} className="text-white ml-0.5" />}
+        </button>
+        <button type="button" onClick={back10} aria-label="১০ সেকেন্ড পিছনে" className="h-9 shrink-0 rounded-full bg-white/15 px-2.5 flex items-center gap-1 active:scale-90 transition-all">
+          <RotateCcw size={15} className="text-white" /><span className="text-[11px] font-bold text-white">১০</span>
         </button>
         <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden pointer-events-none">
           <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />

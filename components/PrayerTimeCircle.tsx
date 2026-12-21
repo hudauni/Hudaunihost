@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useId } from 'react';
 import Link from 'next/link';
-import { computeDay, forbiddenRanges, NAMES, bn, fmt, ampmBn, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
+import { computeDay, forbiddenRanges, NAMES, bn, fmt, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
 import { getLoc, detectLoc } from '@/lib/loc';
 
 // অফলাইনে নিজস্ব গণনায় চলে (API লাগে না) — লোকেশন সেভ থাকলে সেটা, নইলে ঢাকা
@@ -54,7 +54,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
   const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = Math.floor(diff % 60);
   const p2 = (n: number) => bn(String(n).padStart(2, '0'));
   const h = size * 0.62;
-  const tm = (m: number) => `${ampmBn(m)} ${fmt(m)}`;
+  const tm = (m: number) => fmt(m);
   const col = view?.forb ? '#ef4444' : '#22d3ee';
 
   return (
