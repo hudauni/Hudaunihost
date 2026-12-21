@@ -44,6 +44,10 @@ export function calendarLines(d: Date, hijriOffset = -1) {
   const wd = d.getDay();
   return {
     bn: `${WD_BN[wd]}, ${bn(b.day)} ${b.monthName} ${bn(b.year)} বঙ্গাব্দ`,
+    bnDay: `${WD_BN[wd]}, ${bn(b.day)}`,
+    bnMonthYear: `${b.monthName} ${bn(b.year)}`,
+    enDay: `${WD_EN[wd]}, ${d.getDate()}`,
+    enMonthYear: `${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
     en: `${WD_EN[wd]}, ${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
     ar: h ? `${WD_AR[wd]}، ${toArDigits(h.day)} ${HJ_MONTHS_AR[h.month - 1]} ${toArDigits(h.year)} هـ` : '',
     hijriBn: h ? `${bn(h.day)} ${HJ_MONTHS_BN[h.month - 1]} ${bn(h.year)} হিজরি` : '',

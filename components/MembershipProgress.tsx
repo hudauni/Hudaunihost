@@ -9,7 +9,7 @@ import { bn } from '@/lib/prayer';
 import { once } from '@/lib/once';
 
 // হোমে "আমার শেখার অগ্রগতি": মেম্বারশিপ (অ্যাসোসিয়েট) টাস্ক ও ভিডিও
-export default function MembershipProgress() {
+export default function MembershipProgress({ showNext = true }: { showNext?: boolean } = {}) {
   const { user } = useAuth();
   const [tasks, setTasks] = useState<any[]>([]);
   const [prog, setProg] = useState<any>({});
@@ -54,7 +54,7 @@ export default function MembershipProgress() {
       <div className="h-2.5 bg-black/40 rounded-full overflow-hidden border border-white/5">
         <div className="h-full bg-gradient-to-r from-emerald-600 to-emerald-300 transition-all" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mt-2.5 space-y-1.5">
+      {showNext && <div className="mt-2.5 space-y-1.5">
         {next.length === 0 && <p className="text-white/70 text-[12px] text-center font-bengali">মাশাআল্লাহ! সব টাস্ক সম্পন্ন।</p>}
         {next.map(({ t }) => (
           <Link key={t.id} href={`/membership/associate/task/?id=${t.id}`} className="flex items-center gap-2 bg-black/30 rounded-xl px-3 py-2 active:scale-95 transition-all">
@@ -63,8 +63,8 @@ export default function MembershipProgress() {
             <span className="text-[10px] text-amber-300 font-bengali">{watching(t.id) ? 'চালিয়ে যান' : 'শুরু করুন'}</span>
           </Link>
         ))}
-      </div>
-      <Link href="/membership/associate/" className="block text-center text-[11px] text-cyan-300 font-bold font-bengali mt-2">সব মেম্বারশিপ ভিডিও ও টাস্ক দেখুন →</Link>
+      </div>}
+      {showNext && <Link href="/membership/associate/" className="block text-center text-[11px] text-cyan-300 font-bold font-bengali mt-2">সব মেম্বারশিপ ভিডিও ও টাস্ক দেখুন →</Link>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useId } from 'react';
 import Link from 'next/link';
-import { computeDay, forbiddenRanges, NAMES, bn, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
+import { computeDay, forbiddenRanges, NAMES, bn, fmt, ampmBn, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
 import { getLoc, detectLoc } from '@/lib/loc';
 
 // অফলাইনে নিজস্ব গণনায় চলে (API লাগে না) — লোকেশন সেভ থাকলে সেটা, নইলে ঢাকা
@@ -19,7 +19,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
     return () => clearInterval(t);
   }, []);
 
-  let view: { prayerKey: string; forb: boolean; left: number; pct: number } | null = null;
+  let view: { prayerKey: string; forb: boolean; left: number; pct: number; from: number; to: number } | null = null;
   if (tick) {
     const day = (off: number): DayTimes => { const d = new Date(tick); d.setDate(d.getDate() + off); return computeDay(d, loc.lat, loc.lng, 6, DEFAULT_ADJUST); };
     const y = day(-1), t = day(0), n = day(1);
@@ -32,46 +32,64 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
     for (let i = 0; i < all.length; i++) if (now >= all[i].s) ci = i;
     const cur = all[ci], nx = all[ci + 1];
     const fr = forbiddenRanges(t).find((r) => now >= r.start * 60 && now < r.end * 60);
+    // শুরু ও শেষ (মিনিটে): নিষিদ্ধ সময় হলে সেই নিষিদ্ধ সময়ের সীমা, নইলে চলমান ওয়াক্তের সীমা
+    const from = fr ? fr.start : cur.s / 60;
+    const to = fr ? fr.end : nx.s / 60;
     view = {
       prayerKey: fr ? 'forbidden' : (cur.k === 'isha' && ci < 8 ? 'tahajjud' : cur.k),
       forb: !!fr,
-      left: nx.s - now,
-      pct: Math.max(0, Math.min(100, ((now - cur.s) / (nx.s - cur.s)) * 100)),
+      left: Math.max(0, to * 60 - now),
+      pct: Math.max(0, Math.min(100, ((now - from * 60) / ((to - from) * 60)) * 100)),
+      from, to,
     };
   }
   const label = (k: string) => (k === 'forbidden' ? 'নিষিদ্ধ সময়' : k === 'tahajjud' ? 'তাহাজ্জুদ' : NAMES[k] || k);
-  const radius = size * 0.4;
-  const circ = 2 * Math.PI * radius;
-  const off = circ - ((view?.pct || 0) / 100) * circ;
+  // অর্ধবৃত্ত: ভিউবক্স ২০০×১২৪, কেন্দ্র (১০০,১০৬), ব্যাসার্ধ ৮৬; নিচে ভূমির রেখা
+  const R = 86, CX = 100, CY = 106;
+  const arc = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
+  const pct = view?.pct || 0;
+  const ang = Math.PI * (1 - pct / 100);
+  const sx = CX + R * Math.cos(ang), sy = CY - R * Math.sin(ang);
   const diff = view?.left ?? 0;
-  const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = diff % 60;
+  const hh = Math.floor(diff / 3600), mm = Math.floor((diff % 3600) / 60), ss = Math.floor(diff % 60);
   const p2 = (n: number) => bn(String(n).padStart(2, '0'));
+  const h = size * 0.62;
+  const tm = (m: number) => `${ampmBn(m)} ${fmt(m)}`;
+  const col = view?.forb ? '#ef4444' : '#22d3ee';
 
   return (
     <Link href="/prayer/" className="flex flex-col items-center justify-center font-bengali select-none">
-      <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-        <svg className="absolute transform -rotate-90" width={size} height={size}>
+      <div className="relative" style={{ width: size, height: h }}>
+        <svg className="absolute inset-0" width={size} height={h} viewBox="0 0 200 124">
           <defs>
-            <linearGradient id={`g-${cid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient id={`g-${cid}`} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor={view?.forb ? '#ef4444' : '#0ea5e9'} />
-              <stop offset="50%" stopColor={view?.forb ? '#f87171' : '#22d3ee'} />
-              <stop offset="100%" stopColor={view?.forb ? '#ef4444' : '#0ea5e9'} />
+              <stop offset="100%" stopColor={view?.forb ? '#f87171' : '#22d3ee'} />
+            </linearGradient>
+            <linearGradient id={`gr-${cid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#14532d" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#052e16" stopOpacity="0.95" />
             </linearGradient>
           </defs>
-          <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(0,0,0,0.2)" strokeWidth={size * 0.12} fill="transparent" />
-          {view && <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#g-${cid})`} strokeWidth={size * 0.1} strokeDasharray={circ} strokeDashoffset={off} fill="transparent" className="transition-all duration-1000 ease-linear" />}
-          <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={size * 0.04} fill="transparent" />
+          <path d={arc} stroke="rgba(0,0,0,0.25)" strokeWidth="14" fill="none" strokeLinecap="round" />
+          {view && <path d={arc} pathLength={100} stroke={`url(#g-${cid})`} strokeWidth="11" fill="none" strokeLinecap="round" strokeDasharray={`${pct} 100`} className="transition-all duration-1000 ease-linear" />}
+          <path d={arc} stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />
+          {view && <circle cx={sx} cy={sy} r="5.5" fill="#fde68a" stroke="#f59e0b" strokeWidth="2" />}
+          {/* ভূমি */}
+          <rect x="4" y="106" width="192" height="14" rx="7" fill={`url(#gr-${cid})`} stroke="rgba(255,255,255,0.12)" />
+          <rect x="14" y="109" width="172" height="1.5" rx="0.75" fill="rgba(255,255,255,0.18)" />
         </svg>
-        <div className="z-10 text-center flex flex-col items-center justify-center w-full px-6 pointer-events-none">
-          <p className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.11 }}>{view ? label(view.prayerKey) : '---'}</p>
-          <p className="text-white/40 font-semibold mb-1" style={{ fontSize: size * 0.06 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
-          <div className="text-white font-bold leading-none flex items-center justify-center" style={{ fontSize: size * 0.1 }}>
+        <div className="absolute left-0 right-0 flex flex-col items-center justify-end text-center pointer-events-none" style={{ bottom: h * 0.17, top: h * 0.2 }}>
+          <p className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.086 }}>{view ? label(view.prayerKey) : '---'}</p>
+          <p className="text-white/45 font-semibold leading-tight" style={{ fontSize: size * 0.046 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
+          <div className="text-white font-bold leading-none flex items-center justify-center my-[2px]" style={{ fontSize: size * 0.086 }}>
             {view ? (<>
-              <span className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-1 opacity-70 font-black">:</span>
-              <span className="w-[1.1em] text-center">{p2(mm)}</span><span className="mx-1 opacity-70 font-black">:</span>
-              <span className={`${view.forb ? 'text-red-400' : 'text-cyan-400'} w-[1.1em] text-center`}>{p2(ss)}</span>
+              <span className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
+              <span className="w-[1.1em] text-center">{p2(mm)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
+              <span className="w-[1.1em] text-center" style={{ color: col }}>{p2(ss)}</span>
             </>) : <span className="opacity-10 text-[0.8em]">০০:০০:০০</span>}
           </div>
+          <p className="text-amber-200/90 font-bold leading-tight whitespace-nowrap" style={{ fontSize: size * 0.046 }}>{view ? `${tm(view.from)} – ${tm(view.to)}` : ''}</p>
         </div>
       </div>
     </Link>

@@ -9,6 +9,7 @@ import AssociateId from '@/components/AssociateId';
 import NoticeTicker from '@/components/NoticeTicker';
 import CalendarBar from '@/components/CalendarBar';
 import MembershipProgress from '@/components/MembershipProgress';
+import HomeVideoFeed from '@/components/HomeVideoFeed';
 import ShareAppButton from '@/components/ShareAppButton';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -145,6 +146,14 @@ export default function HomePage() {
               backgroundSize: "100% 100%"
             }}
           ></div>
+          {/* লোগো ব্যাকগ্রাউন্ডের সাথে স্থির; স্ক্রল করা অংশ লোগোর উপর দিয়ে যাবে (উচ্চতা বদলাতে top-[..px] বদলান) */}
+          <div className="absolute top-[34px] left-0 right-0 flex justify-center pointer-events-none">
+            {logoUrl ? (
+              <div className="relative h-16 w-40"><img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-lg" /></div>
+            ) : (
+              <h1 className="text-2xl font-bold text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>Huda <span className="text-cyan-400">Uni</span></h1>
+            )}
+          </div>
         </div>
 
         <div className="lg:hidden relative z-10 w-full h-screen overflow-hidden">
@@ -170,22 +179,9 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* স্থির লোগো — বাকি অংশ স্ক্রল করলেও লোগো থাকবে */}
-          <div className="fixed top-3 left-0 right-0 z-40 flex justify-center pointer-events-none">
-            {logoUrl ? (
-              <div className="relative h-14 w-36"><img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-lg" /></div>
-            ) : (
-              <h1 className="text-2xl font-bold text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>Huda <span className="text-cyan-400">Uni</span></h1>
-            )}
-          </div>
-
           {/* Scrollable Content Area with Vanish Effect */}
           <div
-            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[84px] pb-24"
-            style={{
-              maskImage: 'linear-gradient(to bottom, transparent 0, transparent 72px, black 96px)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, transparent 72px, black 96px)',
-            }}
+            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[112px] pb-24"
           >
             <div className="w-full max-w-[360px] mx-auto flex flex-col items-center px-4">
               <div className="flex flex-col items-center text-center space-y-1 w-full mb-4">
@@ -220,7 +216,8 @@ export default function HomePage() {
 
                   <ShareAppButton />
                 </div>
-                <MembershipProgress />
+                <MembershipProgress showNext={false} />
+                <HomeVideoFeed />
               </div>
             </div>
           </div>
@@ -273,7 +270,8 @@ export default function HomePage() {
                   </MenuLink>
                 ))}
 
-                <div className="pt-6"><MembershipProgress /></div>
+                <div className="pt-6"><MembershipProgress showNext={false} /></div>
+                <HomeVideoFeed />
                 <div className="pt-2 flex justify-center"><ShareAppButton /></div>
               </div>
             </div>

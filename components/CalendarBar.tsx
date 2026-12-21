@@ -34,11 +34,18 @@ export default function CalendarBar() {
   }
   return (
     <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl px-3 py-2 text-center active:scale-95 transition-all">
-      <p className="text-[12px] font-bold text-white font-bengali leading-snug">{c.bn}</p>
-      <p className="text-[11px] text-cyan-200 font-bengali leading-snug">{c.hijriBn}</p>
-      <div className="flex justify-between gap-2 text-[10px] text-white/60 mt-0.5">
-        <span dir="ltr">{c.en}</span>
-        <span dir="rtl" style={{ fontFamily: 'serif' }}>{c.ar}</span>
+      {/* উপরে মাঝখানে হাইলাইট: আরবি (হিজরি) তারিখ এক লাইনে */}
+      {c.hijriBn && <p className="mx-auto inline-block px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-[13px] font-black text-amber-200 font-bengali leading-snug">{c.hijriBn}</p>}
+      {/* নিচে দুই পাশে: বামে ইংরেজি, ডানে বাংলা — প্রতিটি দুই লাইনে */}
+      <div className="grid grid-cols-2 gap-2 mt-1.5">
+        <div className="text-left border-r border-white/10 pr-2" dir="ltr">
+          <p className="text-[12px] font-bold text-white leading-snug">{c.enDay}</p>
+          <p className="text-[11px] text-white/60 leading-snug">{c.enMonthYear}</p>
+        </div>
+        <div className="text-right pl-2">
+          <p className="text-[12px] font-bold text-white font-bengali leading-snug">{c.bnDay}</p>
+          <p className="text-[11px] text-white/60 font-bengali leading-snug">{c.bnMonthYear}</p>
+        </div>
       </div>
       {ramadan && (
         <p className="text-[12px] text-amber-300 font-bold font-bengali mt-1">🌙 সেহরি শেষ {ampmBn(ramadan.sehri)} {fmt(ramadan.sehri)} • ইফতার {ampmBn(ramadan.iftar)} {fmt(ramadan.iftar)}</p>

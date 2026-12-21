@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { Play, Pause } from 'lucide-react';
 
 interface YouTubePlayerProps {
   videoId: string;
@@ -47,6 +48,14 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
     setDoc(doc(db, 'userProgress', uid), { videoPos: { [videoId.trim()]: { s: Math.floor(sec), t: now } } }, { merge: true }).catch(() => {});
   }, [cloudSync, uid, videoId]);
   const playerRef = useRef<any>(null);
+  const onProgressRef = useRef(onProgress);
+  const onCompleteRef = useRef(onComplete);
+  onProgressRef.current = onProgress;
+  onCompleteRef.current = onComplete;
+  const lastTickRef = useRef({ p: 0, w: Date.now() });
+  const [playing, setPlaying] = useState(false);
+  const [curT, setCurT] = useState(0);
+  const [durT, setDurT] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const maxTimeWatchedRef = useRef(startSeconds);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -82,6 +91,10 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
             return;
           }
           if (currentTime > maxTimeWatchedRef.current) maxTimeWatchedRef.current = currentTime;
+          lastTickRef.current = { p: currentTime, w: Date.now() };
+          setCurT(currentTime);
+          const d = playerRef.current.getDuration?.() || 0;
+          if (d) setDurT(d);
 
           // Save progress every second
           if (currentTime > 0) {
@@ -90,11 +103,11 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
           }
 
           savePos(currentTime);
-          onProgress?.(currentTime);
+          onProgressRef.current?.(currentTime);
         } catch (e) {}
       }
-    }, 1000);
-  }, [onProgress, videoId, allowSeek, savePos]);
+    }, 500);
+  }, [videoId, allowSeek, savePos]);
 
   const initPlayer = useCallback(() => {
     if (!containerRef.current || !videoId || !window.YT || !window.YT.Player) return;
@@ -121,7 +134,8 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
       host: 'https://www.youtube-nocookie.com',
       playerVars: {
         autoplay: autoplay ? 1 : 0,
-        controls: 1,
+        controls: 0, // নিজস্ব কন্ট্রোল (শুধু চালু/বিরতি) — ইউটিউবের টাইমলাইন নেই, তাই টেনে এগোনো যাবে না
+        fs: 0,
         rel: 0,
         modestbranding: 1,
         playsinline: 1,
@@ -151,6 +165,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         },
         onStateChange: (event: any) => {
           // If user manually plays or browser allows, try to unmute
+          setPlaying(event.data === window.YT.PlayerState.PLAYING || event.data === window.YT.PlayerState.BUFFERING);
           if (event.data === window.YT.PlayerState.PAUSED) { try { savePos(event.target.getCurrentTime(), true); } catch {} }
           if (keepAwake) awake(event.data === window.YT.PlayerState.PLAYING || event.data === window.YT.PlayerState.BUFFERING);
           if (event.data === window.YT.PlayerState.PLAYING) {
@@ -161,10 +176,18 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
             }
           }
           if (event.data === window.YT.PlayerState.ENDED) {
+            // শেষে টেনে নিয়ে গেলে ভিডিও 'শেষ' ধরা হবে না: প্রকৃত দেখা অবস্থান দিয়ে যাচাই
+            const dur = (event.target.getDuration && event.target.getDuration()) || 0;
+            const el = (Date.now() - lastTickRef.current.w) / 1000;
+            const expected = Math.max(maxTimeWatchedRef.current, lastTickRef.current.p + el * 2);
+            if (!allowSeek && dur > 30 && expected < dur - 10) {
+              try { event.target.seekTo(maxTimeWatchedRef.current, true); event.target.playVideo(); } catch {}
+              return;
+            }
             localStorage.removeItem(`yt_progress_${videoId}`); localStorage.removeItem(`yt_max_${videoId}`);
             endedRef.current = true;
             savePos(0, true);
-            onComplete?.();
+            onCompleteRef.current?.();
           }
         },
         onError: (e: any) => {
@@ -177,7 +200,7 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         }
       }
     });
-  }, [videoId, startSeconds, onComplete, startTracking]);
+  }, [videoId, startSeconds, startTracking]);
 
   useEffect(() => {
     setError(null);
@@ -229,6 +252,17 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
     };
   }, [videoId, initPlayer, startSeconds, uid, cloudSync, savePos]);
 
+  const toggle = () => {
+    const pl = playerRef.current;
+    if (!pl || !pl.getPlayerState) return;
+    try {
+      const st = pl.getPlayerState();
+      if (st === 1 || st === 3) pl.pauseVideo(); else pl.playVideo();
+    } catch {}
+  };
+  const mmss = (t: number) => { const x = Math.max(0, Math.floor(t)); const m = Math.floor(x / 60), sc = x % 60; return `${m}:${String(sc).padStart(2, '0')}`; };
+  const pct = durT > 0 ? Math.min(100, (curT / durT) * 100) : 0;
+
   return (
     <div className="w-full aspect-video rounded-3xl overflow-hidden bg-black shadow-2xl border border-white/10 relative group">
       <div ref={containerRef} className="w-full h-full"></div>
@@ -239,18 +273,38 @@ export default function YouTubePlayer({ videoId, startSeconds = 0, autoplay = fa
         </div>
       )}
 
+      {/* মাঝের অংশ: ট্যাপে চালু/বিরতি (ইউটিউবের ভেতরে কোনো ক্লিক পৌঁছায় না) */}
+      <div className="absolute inset-0 z-[5] cursor-pointer" onClick={toggle}>
+        {!playing && !error && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="w-16 h-16 rounded-full bg-black/55 border border-white/20 flex items-center justify-center"><Play size={30} className="text-white ml-1" /></div>
+          </div>
+        )}
+      </div>
+
       {/* --- RESPONSIVE OVERLAYS --- */}
       {/* Top Protection - Increased to cover title area better */}
-      <div className="absolute top-0 left-0 right-0 h-[32%] z-10 bg-transparent pointer-events-auto cursor-default"></div>
+      <div className="absolute top-0 left-0 right-0 h-[32%] z-10 bg-transparent pointer-events-auto cursor-default" onClick={toggle}></div>
 
       {/* Bottom Protection - Increased to 20% */}
-      <div className="absolute bottom-0 left-0 right-0 h-[20%] z-10 bg-transparent pointer-events-auto cursor-default"></div>
+      <div className="absolute bottom-0 left-0 right-0 h-[20%] z-10 bg-transparent pointer-events-auto cursor-default" onClick={toggle}></div>
 
       {/* Right Protection */}
-      <div className="absolute top-[35%] bottom-[20%] right-0 w-[25%] z-10 bg-transparent pointer-events-auto cursor-default"></div>
+      <div className="absolute top-[35%] bottom-[20%] right-0 w-[25%] z-10 bg-transparent pointer-events-auto cursor-default" onClick={toggle}></div>
 
       {/* Left Protection - 18% */}
-      <div className="absolute top-[35%] bottom-[20%] left-0 w-[18%] z-10 bg-transparent pointer-events-auto cursor-default"></div>
+      <div className="absolute top-[35%] bottom-[20%] left-0 w-[18%] z-10 bg-transparent pointer-events-auto cursor-default" onClick={toggle}></div>
+
+      {/* নিচের নিজস্ব কন্ট্রোল বার: চালু/বিরতি ও অগ্রগতি (টেনে সরানো যায় না) */}
+      <div className="absolute bottom-0 left-0 right-0 z-20 flex items-center gap-3 px-3 py-2 bg-gradient-to-t from-black/85 to-transparent">
+        <button type="button" onClick={toggle} aria-label={playing ? 'বিরতি' : 'চালু'} className="w-9 h-9 shrink-0 rounded-full bg-white/15 flex items-center justify-center active:scale-90 transition-all">
+          {playing ? <Pause size={18} className="text-white" /> : <Play size={18} className="text-white ml-0.5" />}
+        </button>
+        <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden pointer-events-none">
+          <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="text-[11px] text-white/80 font-semibold tabular-nums pointer-events-none">{mmss(curT)}{durT ? ` / ${mmss(durT)}` : ''}</span>
+      </div>
     </div>
   );
 }
