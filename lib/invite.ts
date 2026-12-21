@@ -1,5 +1,5 @@
 // ইনভাইটেশন মেসেজের নমুনা ও সাধারণ কাজ (অ্যাডমিন পাতা ও শেয়ার বোতাম দুটোই ব্যবহার করবে)
-export const DEFAULT_APP_LINK = 'https://hudauni.vercel.app/Huda_Uni.apk';
+export const DEFAULT_APP_LINK = 'https://hudaunihost.hudauni819.workers.dev/Huda_Uni.apk';
 
 export const DEMO_MESSAGE = `আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহি।
 
