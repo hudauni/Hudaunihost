@@ -23,7 +23,8 @@ import {
   Bell,
   MessageCircle,
   Megaphone,
-  Palette
+  Palette,
+  Smartphone
 } from 'lucide-react';
 
 const menuItems = [
@@ -53,6 +54,7 @@ const menuItems = [
   { name: 'ইনভাইটেশন ও গ্রুপ', href: '/admin/invite', icon: MessageCircle },
   { name: 'নোটিশ টিকার ও ক্যালেন্ডার', href: '/admin/ticker', icon: Megaphone },
   { name: 'ফন্ট ও লেখার রং', href: '/admin/theme', icon: Palette },
+  { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
