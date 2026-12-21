@@ -6,7 +6,7 @@ import { once } from '@/lib/once';
 
 export type TickerItem = { id: string; text: string; active: boolean };
 
-// অ্যাডমিন-নিয়ন্ত্রিত নোটিশ টিকার (settings/ticker) — বাম থেকে ডানে চলে, অফলাইনে শেষ দেখা নোটিশ দেখায়
+// অ্যাডমিন-নিয়ন্ত্রিত নোটিশ টিকার (settings/ticker) — ডান থেকে বামে চলে (বাংলা পড়ার সুবিধার জন্য), অফলাইনে শেষ দেখা নোটিশ দেখায়
 export default function NoticeTicker() {
   const [items, setItems] = useState<TickerItem[]>([]);
   const [speed, setSpeed] = useState(40);
@@ -31,7 +31,7 @@ export default function NoticeTicker() {
   const dur = Math.max(12, Math.round((text.length * 0.25 * 40) / speed));
   return (
     <div className="w-full overflow-hidden rounded-full bg-black/40 border border-amber-400/30 py-1.5 my-2" dir="ltr">
-      <style>{`@keyframes hudaTick{from{transform:translateX(-50%)}to{transform:translateX(0)}}`}</style>
+      <style>{`@keyframes hudaTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}`}</style>
       <div className="flex whitespace-nowrap w-max" style={{ animation: `hudaTick ${dur}s linear infinite` }}>
         {[0, 1].map((k) => (
           <span key={k} className="px-6 text-[12px] font-bold text-amber-200 font-bengali">{text}   ✦   </span>
