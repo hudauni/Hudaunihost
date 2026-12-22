@@ -312,7 +312,7 @@ export default function HomePage() {
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-3xl p-4 backdrop-blur-md shadow-2xl"><PrayerTimeCircle size={140} /></div>
                 </div>
-                <div className="w-[420px] space-y-2"><NoticeTicker /><CalendarBar /><CountdownBar /></div>
+                <div className="w-[420px] space-y-3"><NoticeTicker /><CalendarBar /><CountdownBar /></div>
               </div>
             </div>
 
