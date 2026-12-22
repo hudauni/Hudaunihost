@@ -26,7 +26,8 @@ import { Timer,
   Palette,
   Smartphone,
   ClipboardCheck,
-  LayoutGrid
+  LayoutGrid,
+  FolderTree
 } from 'lucide-react';
 
 const menuItems = [
@@ -60,6 +61,7 @@ const menuItems = [
   { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
   { name: 'সার্কেলের পাশের বোতাম', href: '/admin/side-buttons', icon: CircleDot },
   { name: 'নিচের বোতামসারি (৪টি করে)', href: '/admin/quick-buttons', icon: LayoutGrid },
+  { name: 'নতুন হায়ারার্কি (কন্টেন্ট)', href: '/admin/learn', icon: FolderTree },
   { name: 'শির্ক ডিটেক্টর (শিক্ষক)', href: '/admin/shirq', icon: ClipboardCheck },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];

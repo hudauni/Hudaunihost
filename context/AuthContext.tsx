@@ -28,6 +28,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
+  // শেষ জানা প্রোফাইল জমিয়ে রাখা (অফলাইনে হোম দেখানোর জন্য; Timestamp-জাতীয় মান বাদ)
+  useEffect(() => {
+    if (!user || !userData) return;
+    try {
+      const data = JSON.parse(JSON.stringify(userData, (_k, v) => (v && typeof v === 'object' && typeof v.toDate === 'function' ? undefined : v)));
+      localStorage.setItem('huda_ud', JSON.stringify({ uid: user.uid, col: userCollection, data }));
+    } catch (e) {}
+  }, [user, userData, userCollection]);
+
   // Sync AssociateId to LocalStorage for offline/immediate access
   useEffect(() => {
     if (userData?.associateId) {
@@ -77,6 +86,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         console.error("Auth sync error:", err);
+        // ইন্টারনেট না থাকলে: শেষবার জমানো প্রোফাইল দিয়ে হোম দেখানো
+        try {
+          if (firebaseUser) {
+            const c = JSON.parse(localStorage.getItem('huda_ud') || 'null');
+            if (c && c.uid === firebaseUser.uid) { setUserData(c.data); setUserCollection(c.col); }
+          }
+        } catch (e) {}
       } finally {
         setLoading(false);
       }
@@ -193,7 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // আগের অ্যাকাউন্টের তথ্য যেন অন্য অ্যাকাউন্টে মিশে না যায়
-    try { localStorage.removeItem('cached_associate_id'); } catch (e) {}
+    try { localStorage.removeItem('cached_associate_id'); localStorage.removeItem('huda_ud'); } catch (e) {}
 
     router.push(redirectPath || '/login');
   };

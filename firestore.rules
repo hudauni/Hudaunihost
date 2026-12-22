@@ -104,6 +104,11 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    // নতুন হায়ারার্কি (শিক্ষা কন্টেন্ট): পড়া লগইন করা সবাই, লেখা শুধু অ্যাডমিন
+    match /learnNodes/{document} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
     match /exploreMenu/{document} {
       allow read: if signedIn();
       allow write: if isAdmin();
