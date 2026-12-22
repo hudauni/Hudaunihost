@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { clearHomeSnapshot } from '@/lib/homeSnap';
 import { onAuthStateChanged, signInWithPopup, signInWithEmailAndPassword, signOut, User, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
@@ -210,6 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // আগের অ্যাকাউন্টের তথ্য যেন অন্য অ্যাকাউন্টে মিশে না যায়
     try { localStorage.removeItem('cached_associate_id'); localStorage.removeItem('huda_ud'); } catch (e) {}
+    clearHomeSnapshot();
 
     router.push(redirectPath || '/login');
   };

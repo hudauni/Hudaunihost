@@ -58,7 +58,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
   const col = view?.forb ? '#ef4444' : '#22d3ee';
 
   return (
-    <Link href="/prayer/" className="flex flex-col items-center justify-center font-bengali select-none">
+    <Link href="/prayer/" data-live="circle" className="flex flex-col items-center justify-center font-bengali select-none">
       <div className="relative" style={{ width: size, height: h }}>
         <svg className="absolute inset-0" width={size} height={h} viewBox="0 0 200 124">
           <defs>
@@ -72,24 +72,24 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
             </linearGradient>
           </defs>
           <path d={arc} stroke="rgba(0,0,0,0.25)" strokeWidth="14" fill="none" strokeLinecap="round" />
-          {view && <path d={arc} pathLength={100} stroke={`url(#g-${cid})`} strokeWidth="11" fill="none" strokeLinecap="round" strokeDasharray={`${pct} 100`} className="transition-all duration-1000 ease-linear" />}
+          {view && <path data-live="arc" d={arc} pathLength={100} stroke={`url(#g-${cid})`} strokeWidth="11" fill="none" strokeLinecap="round" strokeDasharray={`${pct} 100`} className="transition-all duration-1000 ease-linear" />}
           <path d={arc} stroke="rgba(255,255,255,0.12)" strokeWidth="3" fill="none" />
-          {view && <circle cx={sx} cy={sy} r="5.5" fill="#fde68a" stroke="#f59e0b" strokeWidth="2" />}
+          {view && <circle data-live="dot" cx={sx} cy={sy} r="5.5" fill="#fde68a" stroke="#f59e0b" strokeWidth="2" />}
           {/* ভূমি */}
           <rect x="4" y="106" width="192" height="14" rx="7" fill={`url(#gr-${cid})`} stroke="rgba(255,255,255,0.12)" />
           <rect x="14" y="109" width="172" height="1.5" rx="0.75" fill="rgba(255,255,255,0.18)" />
         </svg>
         <div className="absolute left-0 right-0 flex flex-col items-center justify-end text-center pointer-events-none" style={{ bottom: h * 0.17, top: h * 0.2 }}>
-          <p className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.086 }}>{view ? label(view.prayerKey) : '---'}</p>
-          <p className="text-white/45 font-semibold leading-tight" style={{ fontSize: size * 0.062 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
+          <p data-live="nm" className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.086 }}>{view ? label(view.prayerKey) : '---'}</p>
+          <p data-live="sm" className="text-white/45 font-semibold leading-tight" style={{ fontSize: size * 0.062 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
           <div className="text-white font-bold leading-none flex items-center justify-center my-[2px]" style={{ fontSize: size * 0.086 }}>
             {view ? (<>
-              <span className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
-              <span className="w-[1.1em] text-center">{p2(mm)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
-              <span className="w-[1.1em] text-center" style={{ color: col }}>{p2(ss)}</span>
+              <span data-live="hh" className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
+              <span data-live="mm" className="w-[1.1em] text-center">{p2(mm)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
+              <span data-live="ss" className="w-[1.1em] text-center" style={{ color: col }}>{p2(ss)}</span>
             </>) : <span className="opacity-10 text-[0.8em]">০০:০০:০০</span>}
           </div>
-          <p className="text-amber-200/90 font-bold leading-tight whitespace-nowrap" style={{ fontSize: size * 0.062 }}>{view ? `${tm(view.from)} – ${tm(view.to)}` : ''}</p>
+          <p data-live="rg" className="text-amber-200/90 font-bold leading-tight whitespace-nowrap" style={{ fontSize: size * 0.062 }}>{view ? `${tm(view.from)} – ${tm(view.to)}` : ''}</p>
         </div>
       </div>
     </Link>

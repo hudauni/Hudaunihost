@@ -9,6 +9,7 @@ import AssociateId from '@/components/AssociateId';
 import NoticeTicker from '@/components/NoticeTicker';
 import CalendarBar from '@/components/CalendarBar';
 import CountdownBar from '@/components/CountdownBar';
+import HomeSnapshot from '@/components/HomeSnapshot';
 import MembershipProgress from '@/components/MembershipProgress';
 import HomeVideoFeed from '@/components/HomeVideoFeed';
 import ShareAppButton from '@/components/ShareAppButton';
@@ -195,7 +196,8 @@ export default function HomePage() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen w-full bg-[#001a1a] flex flex-col font-sans" suppressHydrationWarning>
+    <div id="huda-home-root" className="min-h-screen w-full bg-[#001a1a] flex flex-col font-sans" suppressHydrationWarning>
+      <HomeSnapshot />
       <Navbar />
 
       <main className="relative flex-1 w-full flex flex-col items-center lg:pt-[73px]">

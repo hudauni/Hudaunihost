@@ -39,16 +39,16 @@ export default function CountdownBar() {
   ];
 
   return (
-    <div className="w-full max-w-[292px] mx-auto mt-3 flex items-center gap-1 bg-black/30 border border-amber-400/30 rounded-2xl px-1.5 py-0.5 font-bengali">
+    <div data-live="cd" data-target={target} data-start={data.start} className="w-full max-w-[292px] mx-auto mt-3 flex items-center gap-1 bg-black/30 border border-amber-400/30 rounded-2xl px-1.5 py-0.5 font-bengali">
       <div className="flex-1 min-w-0 text-center leading-tight">
         <p className="text-[15px] font-bold text-amber-200 break-words">{data.title}</p>
         <p className="text-[11px] text-white/70">আসতে বাকি</p>
       </div>
       <div className="flex gap-0.5 shrink-0">
         {rings.map(([v, label, f]) => (
-          <div key={label} className="w-[44px] h-[44px] rounded-full p-[2px]" style={{ background: `conic-gradient(#f5c542 ${f * 360}deg, rgba(255,255,255,0.12) 0)` }}>
+          <div key={label} data-live="cdr" data-k={label} className="w-[44px] h-[44px] rounded-full p-[2px]" style={{ background: `conic-gradient(#f5c542 ${f * 360}deg, rgba(255,255,255,0.12) 0)` }}>
             <div className="w-full h-full rounded-full bg-[#06343a] flex flex-col items-center justify-center leading-none">
-              <span className="text-[14px] font-bold" style={{ color: label === 'সেকেন্ড' ? '#22d3ee' : '#fde68a' }}>{bn(v)}</span>
+              <span data-live="cdn" className="text-[14px] font-bold" style={{ color: label === 'সেকেন্ড' ? '#22d3ee' : '#fde68a' }}>{bn(v)}</span>
               <span className={`text-[10px] font-bold mt-0.5 text-amber-200`}>{label}</span>
             </div>
           </div>
