@@ -24,7 +24,8 @@ import { Timer,
   MessageCircle,
   Megaphone,
   Palette,
-  Smartphone
+  Smartphone,
+  ClipboardCheck
 } from 'lucide-react';
 
 const menuItems = [
@@ -56,6 +57,8 @@ const menuItems = [
   { name: 'কাউন্টডাউন', href: '/admin/countdown', icon: Timer },
   { name: 'ফন্ট ও লেখার রং', href: '/admin/theme', icon: Palette },
   { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
+  { name: 'সার্কেলের পাশের বোতাম', href: '/admin/side-buttons', icon: CircleDot },
+  { name: 'শির্ক ডিটেক্টর (শিক্ষক)', href: '/admin/shirq', icon: ClipboardCheck },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 

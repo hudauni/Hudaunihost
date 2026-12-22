@@ -25,7 +25,7 @@ export default function ShareAppButton() {
     } catch {}
   };
   return (
-    <button onClick={share} className="w-full max-w-[320px] py-2.5 px-6 bg-emerald-600/80 text-white rounded-full flex items-center justify-center gap-2 font-bold text-[13px] font-bengali border border-white/10 active:scale-95 transition-all">
+    <button onClick={share} className="btn3d w-full max-w-[320px] py-2.5 px-6 text-white rounded-full flex items-center justify-center gap-2 font-bold text-[13px] font-bengali">
       <Share2 size={16} /> {msg || 'অ্যাপটি শেয়ার করুন'}
     </button>
   );

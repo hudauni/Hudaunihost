@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, where, onSnapshot } from 'firebase/firestore';
 import { getCache, setCache } from '@/lib/cache';
+import { SIDE_ICONS, DEFAULT_SIDE, mergeSide, SideConfig, SideBtn } from '@/lib/sideButtons';
 
 import HudaSpinner from '@/components/HudaSpinner';
 // Lazy load heavy components
@@ -27,10 +28,32 @@ const PrayerTimeCircle = dynamic(() => import('@/components/PrayerTimeCircle'), 
 
 // /shirq এবং বাইরের (https) লিংক সাধারণ লিংক হিসেবে পুরো পেজ লোড করে খুলবে
 function MenuLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
-  if (/^https?:\/\//i.test(href) || href.startsWith('/shirq')) {
+  if (/^https?:\/\//i.test(href)) {
     return <a href={href} className={className}>{children}</a>;
   }
-  return <Link href={href} className={className}>{children}</Link>;
+  // শির্ক ডিটেক্টর ও রিপোর্ট এখন মূল সাইটের ভেতরের পেজ; পুরনো লিংক থাকলেও নতুন পেজে যাবে
+  let to = href;
+  if (/^\/shirq\/report\/?$/.test(to)) to = '/shirq-app/report/';
+  else if (/^\/shirq\/?$/.test(to)) to = '/shirq-app/';
+  return <Link href={to} className={className}>{children}</Link>;
+}
+
+// প্রেয়ার সার্কেলের পাশের ছোট গোল বোতাম (নাম নিচে)
+function SideRoundButton({ b }: { b: SideBtn }) {
+  const cls = "w-[56px] flex flex-col items-center select-none";
+  if (!b.label.trim() && !b.href.trim()) return <div className={cls} />;
+  const Icon = (SIDE_ICONS[b.icon] || SIDE_ICONS.star).Icon;
+  const href = b.href.trim();
+  const inner = (
+    <>
+      <span className="btn3d w-[48px] h-[48px] rounded-full flex items-center justify-center">
+        <Icon size={21} className="text-amber-200 drop-shadow" />
+      </span>
+      <span className="mt-1.5 text-[10.5px] leading-tight font-bold text-amber-100/90 font-bengali text-center w-full break-words">{b.label}</span>
+    </>
+  );
+  if (!href) return <div className={cls}>{inner}</div>;
+  return <MenuLink href={/^https?:\/\//i.test(href) || href.endsWith('/') ? href : href + '/'} className={cls}>{inner}</MenuLink>;
 }
 
 function HomeLogo({ url, cls, textCls, accent }: { url: string | null; cls: string; textCls: string; accent: string }) {
@@ -49,6 +72,7 @@ export default function HomePage() {
   const [mounted, setMounted] = useState(false);
   const { user, userData, loading: authLoading } = useAuth();
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [side, setSide] = useState<SideConfig>(DEFAULT_SIDE);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
 
@@ -93,6 +117,21 @@ export default function HomePage() {
       router.push('/login');
     }
   }, [user, authLoading, router]);
+
+  // সার্কেলের পাশের বোতাম: আগের জমানো কপি দেখিয়ে পরে নতুন আনে
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const c = localStorage.getItem('huda_side');
+      if (c) setSide(mergeSide(JSON.parse(c)));
+    } catch (e) {}
+    getDoc(doc(db, 'settings', 'sideButtons')).then((sn) => {
+      if (sn.exists()) {
+        setSide(mergeSide(sn.data()));
+        try { localStorage.setItem('huda_side', JSON.stringify(sn.data())); } catch (e) {}
+      }
+    }).catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     async function fetchData() {
@@ -168,7 +207,7 @@ export default function HomePage() {
             {/* Notification Icon — বাম কোণায়, স্বচ্ছ কাচের মতো */}
             <Link
               href="/notifications"
-              className="relative p-3 bg-white/[0.06] backdrop-blur-sm border border-amber-200/30 rounded-full active:scale-90 transition-all"
+              className="btn3d relative p-3 rounded-full"
             >
               <Bell size={20} className="text-amber-200" />
               {unreadCount > 0 && (
@@ -180,7 +219,7 @@ export default function HomePage() {
             {/* Profile Icon — স্বচ্ছ, কোনো ছবি/ইমোজি নেই */}
             <Link
               href="/profile"
-              className="p-3 bg-white/[0.06] backdrop-blur-sm border border-amber-200/30 rounded-full active:scale-90 transition-all"
+              className="btn3d p-3 rounded-full"
             >
               <CircleDot size={20} className="text-amber-200" />
             </Link>
@@ -202,7 +241,11 @@ export default function HomePage() {
 
               {/* CONTENT AREA */}
               <div className="w-full flex flex-col items-center">
-                <div className="mb-1 shrink-0"><PrayerTimeCircle size={216} /></div>
+                <div className="mb-1 shrink-0 w-full flex items-start justify-between">
+                  <div className="pt-[40px]"><SideRoundButton b={side.left} /></div>
+                  <PrayerTimeCircle size={216} />
+                  <div className="pt-[40px]"><SideRoundButton b={side.right} /></div>
+                </div>
                 <CalendarBar />
                 <CountdownBar />
 
@@ -214,7 +257,7 @@ export default function HomePage() {
                       <MenuLink
                         key={item.id}
                         href={href}
-                        className="relative w-full max-w-[320px] py-3 px-6 bg-gradient-to-r from-white/5 via-amber-200/[0.07] to-white/5 backdrop-blur-xl rounded-full flex items-center justify-between border border-amber-200/25 shadow-lg active:scale-95 transition-all flex-shrink-0"
+                        className="btn3d relative w-full max-w-[320px] py-3 px-6 rounded-full flex items-center justify-between flex-shrink-0"
                       >
                         <span className="text-white text-[14px] font-bold tracking-wide flex-1 text-center font-bengali">{item.title}</span>
                       </MenuLink>
