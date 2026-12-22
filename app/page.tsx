@@ -201,7 +201,7 @@ export default function HomePage() {
 
               {/* CONTENT AREA */}
               <div className="mt-2 w-full flex flex-col items-center">
-                <div className="mt-2 mb-1 shrink-0"><PrayerTimeCircle size={180} /></div>
+                <div className="mt-2 mb-1 shrink-0"><PrayerTimeCircle size={216} /></div>
                 <CalendarBar />
 
                 <div className="flex flex-col items-center space-y-3 w-full mt-2">
