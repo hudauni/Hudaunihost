@@ -81,7 +81,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
         </svg>
         <div className="absolute left-0 right-0 flex flex-col items-center justify-end text-center pointer-events-none" style={{ bottom: h * 0.17, top: h * 0.2 }}>
           <p className={`font-black leading-tight drop-shadow-md ${view?.forb ? 'text-red-400' : 'text-white'}`} style={{ fontSize: size * 0.086 }}>{view ? label(view.prayerKey) : '---'}</p>
-          <p className="text-white/45 font-semibold leading-tight" style={{ fontSize: size * 0.062 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
+          <p className="text-white/45 font-semibold leading-tight" style={{ fontSize: size * 0.046 }}>{view?.forb ? 'নামাজ পড়া নিষেধ' : 'শেষ হতে বাকি'}</p>
           <div className="text-white font-bold leading-none flex items-center justify-center my-[2px]" style={{ fontSize: size * 0.086 }}>
             {view ? (<>
               <span className="w-[1.1em] text-center">{p2(hh)}</span><span className="mx-0.5 opacity-70 font-black">:</span>
@@ -89,7 +89,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
               <span className="w-[1.1em] text-center" style={{ color: col }}>{p2(ss)}</span>
             </>) : <span className="opacity-10 text-[0.8em]">০০:০০:০০</span>}
           </div>
-          <p className="text-amber-200/90 font-bold leading-tight whitespace-nowrap" style={{ fontSize: size * 0.062 }}>{view ? `${tm(view.from)} – ${tm(view.to)}` : ''}</p>
+          <p className="text-amber-200/90 font-bold leading-tight whitespace-nowrap" style={{ fontSize: size * 0.046 }}>{view ? `${tm(view.from)} – ${tm(view.to)}` : ''}</p>
         </div>
       </div>
     </Link>

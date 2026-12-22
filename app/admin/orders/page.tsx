@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { Package, Loader2, Phone, MapPin, User, Calendar, Trash2, CheckCircle, Clock } from 'lucide-react';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +57,7 @@ export default function AdminOrdersPage() {
 
       {loading ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="animate-spin text-emerald-500" size={40} />
+          <HudaSpinner />
         </div>
       ) : orders.length > 0 ? (
         <div className="space-y-4">

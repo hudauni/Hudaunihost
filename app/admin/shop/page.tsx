@@ -6,6 +6,7 @@ import { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy } from 'fir
 import { Plus, Trash2, Package, Loader2, Image as ImageIcon, X, Link as LinkIcon } from 'lucide-react';
 import AdminAlert from '@/components/AdminAlert';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminShopPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -187,7 +188,7 @@ export default function AdminShopPage() {
 
       {loading ? (
         <div className="flex justify-center py-20">
-          <Loader2 className="animate-spin text-emerald-500" size={40} />
+          <HudaSpinner />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

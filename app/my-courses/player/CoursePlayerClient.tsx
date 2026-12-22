@@ -9,6 +9,7 @@ import Navbar from '@/components/Navbar';
 import YouTubePlayer from '@/components/YouTubePlayer';
 import { Play, List, ChevronLeft, Loader2, Lock, CheckCircle2 } from 'lucide-react';
 
+import HudaSpinner from '@/components/HudaSpinner';
 interface ClassItem {
   title: string;
   youtubeId: string;
@@ -75,7 +76,7 @@ export default function CoursePlayerClient() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

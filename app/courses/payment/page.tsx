@@ -8,6 +8,7 @@ import Navbar from '@/components/Navbar';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 
+import HudaSpinner from '@/components/HudaSpinner';
 interface Course {
   id: string;
   title: string;
@@ -58,7 +59,7 @@ function PaymentContent() {
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={48} />
+        <HudaSpinner />
       </div>
     );
   }
@@ -195,7 +196,7 @@ export default function PaymentPage() {
       <main className="relative flex-1 w-full flex flex-col">
         <Suspense fallback={
           <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="animate-spin text-emerald-500" size={48} />
+            <HudaSpinner />
           </div>
         }>
           <PaymentContent />

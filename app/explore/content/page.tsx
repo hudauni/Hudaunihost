@@ -10,6 +10,7 @@ import { ArrowLeft, Loader2, Zap, Info, Play, X, FileText } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 
+import HudaSpinner from '@/components/HudaSpinner';
 function ExploreContentInner() {
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
@@ -53,7 +54,7 @@ function ExploreContentInner() {
   if (loading || authLoading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }
@@ -202,7 +203,7 @@ function ExploreContentInner() {
 
 export default function ExploreContentPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#001a1a] flex items-center justify-center"><Loader2 className="animate-spin text-emerald-500" size={40} /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#001a1a] flex items-center justify-center"><HudaSpinner /></div>}>
       <ExploreContentInner />
     </Suspense>
   );

@@ -10,6 +10,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '@/context/AuthContext';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function MembershipPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -96,7 +97,7 @@ export default function MembershipPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

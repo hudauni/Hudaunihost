@@ -2,11 +2,12 @@ import LevelSyllabusClient from './LevelSyllabusClient';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function Page() {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     }>
       <LevelSyllabusClient />

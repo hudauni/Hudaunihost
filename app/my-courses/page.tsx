@@ -9,6 +9,7 @@ import Navbar from '@/components/Navbar';
 import { BookOpen, ChevronRight, PlayCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+import HudaSpinner from '@/components/HudaSpinner';
 interface Course {
   id: string;
   title: string;
@@ -63,7 +64,7 @@ export default function MyCoursesPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

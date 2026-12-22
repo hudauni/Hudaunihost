@@ -7,6 +7,7 @@ import { Settings, Save, Image as ImageIcon, Loader2, Video, List, Plus, Trash2,
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import AdminAlert from '@/components/AdminAlert';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminSettings() {
   const [logoUrl, setLogoUrl] = useState("");
   const [enrollVideoId, setEnrollVideoId] = useState("");
@@ -180,7 +181,7 @@ export default function AdminSettings() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

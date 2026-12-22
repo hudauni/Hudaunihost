@@ -6,6 +6,7 @@ import { ChevronLeft, ShoppingBag, Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function ShopPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +46,7 @@ export default function ShopPage() {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-32 gap-4">
             <div className="relative">
-                <Loader2 className="animate-spin text-emerald-500" size={48} />
+                <HudaSpinner />
                 <ShoppingBag className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-emerald-500/50" size={20} />
             </div>
             <p className="text-slate-500 font-bengali animate-pulse">প্রোডাক্ট লোড হচ্ছে...</p>

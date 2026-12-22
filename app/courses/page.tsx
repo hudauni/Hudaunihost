@@ -9,6 +9,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
+import HudaSpinner from '@/components/HudaSpinner';
 interface Course {
   id: string;
   title: string;
@@ -74,7 +75,7 @@ export default function CoursesPage() {
           <div className="w-full px-6 space-y-8">
             {loading ? (
               <div className="flex justify-center py-20">
-                <Loader2 className="animate-spin text-emerald-500" size={32} />
+                <HudaSpinner />
               </div>
             ) : courses.length > 0 ? (
               courses.map((course) => (
@@ -149,7 +150,7 @@ export default function CoursesPage() {
             <div className="grid grid-cols-3 gap-10">
               {loading ? (
                 <div className="col-span-full flex justify-center py-20">
-                  <Loader2 className="animate-spin text-emerald-500" size={48} />
+                  <HudaSpinner />
                 </div>
               ) : courses.length > 0 ? (
                 courses.map((course) => (

@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminLayout({
   children,
 }: {
@@ -31,7 +32,7 @@ export default function AdminLayout({
   if (loading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

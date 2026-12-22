@@ -9,6 +9,7 @@ import Navbar from '@/components/Navbar';
 import { ArrowLeft, Loader2, ChevronRight, BookOpen } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
+import HudaSpinner from '@/components/HudaSpinner';
 function ExploreContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
@@ -54,7 +55,7 @@ function ExploreContent() {
   if (loading || authLoading) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }
@@ -109,7 +110,7 @@ function ExploreContent() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#001a1a] flex items-center justify-center"><Loader2 className="animate-spin text-emerald-500" size={40} /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#001a1a] flex items-center justify-center"><HudaSpinner /></div>}>
       <ExploreContent />
     </Suspense>
   );

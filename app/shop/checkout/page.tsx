@@ -7,6 +7,7 @@ import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/fires
 import { ChevronLeft, ShoppingBag, Loader2, Plus, Minus, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 
+import HudaSpinner from '@/components/HudaSpinner';
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -74,7 +75,7 @@ function CheckoutContent() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#020617] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }
@@ -222,7 +223,7 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#020617] flex items-center justify-center"><Loader2 className="animate-spin text-emerald-500" size={40} /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#020617] flex items-center justify-center"><HudaSpinner /></div>}>
       <CheckoutContent />
     </Suspense>
   );

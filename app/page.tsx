@@ -17,6 +17,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, where, onSnapshot } from 'firebase/firestore';
 import { getCache, setCache } from '@/lib/cache';
 
+import HudaSpinner from '@/components/HudaSpinner';
 // Lazy load heavy components
 const PrayerTimeCircle = dynamic(() => import('@/components/PrayerTimeCircle'), {
   ssr: false,
@@ -124,7 +125,7 @@ export default function HomePage() {
   if (!mounted || authLoading || (dataLoading && menuItems.length === 0)) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

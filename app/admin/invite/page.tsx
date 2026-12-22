@@ -7,6 +7,7 @@ import { MessageCircle, Save, Loader2, Link as LinkIcon, Smartphone, Copy } from
 import AdminAlert from '@/components/AdminAlert';
 import { DEFAULT_APP_LINK, DEMO_MESSAGE, fillInviteMessage } from '@/lib/invite';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminInvite() {
   const [message, setMessage] = useState('');
   const [whatsappLink, setWhatsappLink] = useState('');
@@ -92,7 +93,7 @@ export default function AdminInvite() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

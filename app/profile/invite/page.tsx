@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import AdminAlert from '@/components/AdminAlert';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function InvitePage() {
   const { user, loading: authLoading } = useAuth();
   const [invitedUsers, setInvitedUsers] = useState<any[]>([]);
@@ -164,7 +165,7 @@ export default function InvitePage() {
   if (authLoading || (user && loading)) {
     return (
       <div className="min-h-screen bg-[#001a1a] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={40} />
+        <HudaSpinner />
       </div>
     );
   }

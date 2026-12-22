@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, doc, getDoc } from 'firebase/firestore';
 
+import HudaSpinner from '@/components/HudaSpinner';
 const VideoCard = ({ enrollVideoId }: { enrollVideoId: string | null }) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -142,7 +143,7 @@ function EnrollContent() {
   };
 
   if (dataLoading) {
-    return <div className="flex items-center justify-center min-h-screen text-emerald-500"><Loader2 className="animate-spin" size={40} /></div>;
+    return <div className="flex items-center justify-center min-h-screen"><HudaSpinner /></div>;
   }
 
   return (

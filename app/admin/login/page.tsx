@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Loader2, ShieldCheck, LogOut, AlertCircle, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 
+import HudaSpinner from '@/components/HudaSpinner';
 export default function AdminLoginPage() {
   const { user, userData, loginWithEmail, logout, loading } = useAuth();
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ export default function AdminLoginPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#020617] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={32} />
+        <HudaSpinner />
       </div>
     );
   }
