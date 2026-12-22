@@ -9,7 +9,7 @@ import { computeDay, fmt, ampmBn, DEFAULT_ADJUST } from '@/lib/prayer';
 import { getLoc } from '@/lib/loc';
 import { islamicDay } from '@/lib/countdown';
 
-export default function CalendarBar() {
+export default function CalendarBar({ detail = false }: { detail?: boolean }) {
   const [off, setOff] = useState<number>(-1);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -44,8 +44,11 @@ export default function CalendarBar() {
   const hj = c.hijriBn.split(' ');
   const hjYear = hj.splice(-2).join(' ');
 
+  // বিস্তারিত পেজে একই বার, তবে লিংক ছাড়া এবং আরবি হরফের তারিখসহ
+  const Box: React.ElementType = detail ? 'div' : Link;
+
   return (
-    <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-2 py-1.5 active:scale-95 transition-all">
+    <Box {...(detail ? {} : { href: '/prayer/' })} className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-2 py-1.5 active:scale-95 transition-all">
       <div className="flex items-center gap-1.5">
         <div className="flex-1 min-w-0 text-center leading-snug" dir="ltr">
           <p className="text-[11px] text-white/70">{enWeek}</p>
@@ -55,7 +58,9 @@ export default function CalendarBar() {
         <div className="shrink-0 min-w-[116px] text-center rounded-2xl bg-black/45 border border-amber-400/50 px-2.5 py-1 font-bengali leading-tight">
           <p className="text-[19px] font-black text-amber-300 whitespace-nowrap">{hj.join(' ')}</p>
           <p className="text-[11px] font-bold text-amber-100/80">{hjYear}</p>
-          <p className="text-[9px] text-emerald-300 mt-0.5">বিস্তারিত →</p>
+          {detail
+            ? <p dir="rtl" className="text-[13px] font-bold text-amber-100 mt-0.5" style={{ fontFamily: 'serif' }}>{c.arHijri}</p>
+            : <p className="text-[9px] text-emerald-300 mt-0.5">বিস্তারিত →</p>}
         </div>
         <div className="flex-1 min-w-0 text-center leading-snug font-bengali">
           <p className="text-[11px] text-white/70">{bnWeek}</p>
@@ -66,6 +71,6 @@ export default function CalendarBar() {
       {ramadan && (
         <p className="text-[12px] text-amber-300 font-bold font-bengali text-center mt-1">🌙 সেহরি শেষ {ampmBn(ramadan.sehri)} {fmt(ramadan.sehri)} • ইফতার {ampmBn(ramadan.iftar)} {fmt(ramadan.iftar)}</p>
       )}
-    </Link>
+    </Box>
   );
 }

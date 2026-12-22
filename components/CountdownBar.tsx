@@ -46,10 +46,10 @@ export default function CountdownBar() {
       </div>
       <div className="flex gap-1 shrink-0">
         {rings.map(([v, label, f]) => (
-          <div key={label} className="w-[46px] h-[46px] rounded-full p-[3px]" style={{ background: `conic-gradient(#22d3ee ${f * 360}deg, rgba(255,255,255,0.12) 0)` }}>
+          <div key={label} className="w-[46px] h-[46px] rounded-full p-[3px]" style={{ background: `conic-gradient(#f5c542 ${f * 360}deg, rgba(255,255,255,0.12) 0)` }}>
             <div className="w-full h-full rounded-full bg-[#06343a] flex flex-col items-center justify-center leading-none">
-              <span className="text-[14px] font-bold text-white">{bn(v)}</span>
-              <span className="text-[8px] text-amber-200 mt-0.5">{label}</span>
+              <span className={`text-[14px] font-bold ${label === 'সেকেন্ড' ? 'text-sky-400' : 'text-white'}`}>{bn(v)}</span>
+              <span className={`text-[8px] mt-0.5 ${label === 'সেকেন্ড' ? 'text-sky-400' : 'text-amber-200'}`}>{label}</span>
             </div>
           </div>
         ))}

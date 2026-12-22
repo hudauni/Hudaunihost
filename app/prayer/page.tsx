@@ -5,7 +5,7 @@ import Navbar from '@/components/Navbar';
 import { ChevronLeft, MapPin, Bell, BellOff } from 'lucide-react';
 import { computeDay, fmt, ampmBn, bn, NAMES, DEFAULT_ADJUST, DIVISIONS, forbiddenRanges } from '@/lib/prayer';
 import { calendarLines, BN_MONTHS } from '@/lib/dates';
-import { islamicDay } from '@/lib/countdown';
+import CalendarBar from '@/components/CalendarBar';
 import { getLoc, setLoc, detectLoc, type Loc } from '@/lib/loc';
 
 const ROWS: [string, string][] = [['sehri', 'সেহরি শেষ'], ['fajr', 'ফজর'], ['sunrise', 'সূর্যোদয়'], ['dhuhr', 'যোহর'], ['asr', 'আসর'], ['maghrib', 'মাগরিব / ইফতার'], ['isha', 'ইশা']];
@@ -32,8 +32,6 @@ export default function PrayerPage() {
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
   const nextKey = order.find((k) => (day as any)[k] * 60 > secs) || 'fajr';
   const nextSec = ((day as any)[nextKey] * 60 - secs + 86400) % 86400 || 0;
-  const hj = calendarLines(islamicDay(base, loc.lat, loc.lng), off);
-  const cal = { ...calendarLines(base, off), hijriBn: hj.hijriBn, ar: hj.ar };
   const fr = forbiddenRanges(day);
 
   const mdate = new Date(base.getFullYear(), base.getMonth() + month, 1);
@@ -84,11 +82,9 @@ export default function PrayerPage() {
       <main className="max-w-xl mx-auto px-4 pt-20 pb-24 space-y-4">
         <Link href="/" className="inline-flex p-2 bg-white/10 rounded-full"><ChevronLeft size={18} /></Link>
 
-        <section className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center space-y-1">
-          <p className="font-bold">{cal.bn}</p>
-          <p className="text-cyan-200 text-sm">{cal.hijriBn} <span className="text-white/40 text-xs">(বাংলাদেশের চাঁদ দেখা অনুযায়ী ±১ দিন হতে পারে)</span></p>
-          <p className="text-white/70 text-sm" dir="ltr">{cal.en}</p>
-          <p className="text-white/70" dir="rtl" style={{ fontFamily: 'serif' }}>{cal.ar}</p>
+        <section>
+          <CalendarBar detail />
+          <p className="text-white/40 text-[11px] text-center mt-1">আরবি তারিখ বাংলাদেশের চাঁদ দেখা অনুযায়ী ±১ দিন হতে পারে</p>
         </section>
 
         <section className="bg-white/5 border border-white/10 rounded-2xl p-4">
