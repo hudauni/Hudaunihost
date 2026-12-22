@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 0, 26, 26;
+  --background-end-rgb: 0, 13, 13;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: #001a1a;
+  min-height: 100vh;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+.font-bengali {
+  font-family: var(--font-hind-siliguri), sans-serif;
+}
+
+.dir-rtl {
+  direction: rtl;
+}
+
+/* অ্যাডমিন থেকে নির্বাচিত ফন্ট ও লেখার রং (settings/theme) */
+html[data-appfont] body,
+html[data-appfont] .font-bengali,
+html[data-appfont] .font-sans {
+  font-family: var(--app-font) !important;
+}
+html[data-apptext] body { color: var(--app-text); }
+html[data-apptext] .text-white { color: var(--app-text) !important; }
+
+
+/* ---------- উঁচু (এমবসড) বোতাম: চাপলে দেবে যায়, ছাড়লে একটু লাফিয়ে ফেরে ---------- */
+.btn3d {
+  position: relative;
+  background:
+    linear-gradient(165deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.07) 38%, rgba(0,0,0,0.22) 100%),
+    rgba(0, 48, 48, 0.42);
+  border: 1px solid rgba(252, 211, 77, 0.5);
+  box-shadow:
+    0 7px 14px rgba(0,0,0,0.45),
+    0 2px 0 rgba(0,0,0,0.35),
+    inset 0 2px 2px rgba(255,255,255,0.5),
+    inset 0 -4px 7px rgba(0,0,0,0.42),
+    inset 0 0 0 1px rgba(255,255,255,0.05);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: transform 0.42s cubic-bezier(0.3, 1.9, 0.5, 1), box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+.btn3d:active {
+  transform: translateY(4px) scale(0.94);
+  box-shadow:
+    0 1px 3px rgba(0,0,0,0.5),
+    inset 0 4px 8px rgba(0,0,0,0.55),
+    inset 0 -1px 1px rgba(255,255,255,0.25);
+  transition-duration: 0.07s;
+}
+@media (hover: hover) {
+  .btn3d:hover { filter: brightness(1.12); }
+}
