@@ -259,7 +259,7 @@ export default function HomePage() {
                 <CalendarBar />
                 <CountdownBar />
                 {quick.length > 0 && (
-                  <div className="w-full grid grid-cols-4 gap-y-3 mt-3 justify-items-center">
+                  <div className="w-full max-w-[256px] mx-auto grid grid-cols-4 gap-y-3 mt-3 justify-items-center">
                     {quick.map((b, i) => <SideRoundButton key={i} b={b} />)}
                   </div>
                 )}
