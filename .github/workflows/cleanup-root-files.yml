@@ -1,0 +1,30 @@
+name: Cleanup stray root files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove mis-uploaded files from repo root
+        run: |
+          for f in "AdminSidebar.tsx" "CountdownBar.tsx" "ShareAppButton.tsx" "ShirqFrame.tsx" "globals.css" "index.html" "index (1).html" "index (2).html" "page.tsx" "page (3).tsx" "page (4).tsx" "page (5).tsx" "page (6).tsx" "sideButtons.ts"; do
+            if [ -f "$f" ]; then
+              echo "Removing: $f"
+              git rm -q -- "$f"
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Remove stray root files"
+            git push
+          fi
