@@ -32,6 +32,18 @@ function MenuLink({ href, className, children }: { href: string; className?: str
   return <Link href={href} className={className}>{children}</Link>;
 }
 
+function HomeLogo({ url, cls, textCls, accent }: { url: string | null; cls: string; textCls: string; accent: string }) {
+  const [stage, setStage] = useState(0); // 0: সংরক্ষিত লিংক, 1: অ্যাপের নিজস্ব লোগো, 2: লেখা
+  useEffect(() => { setStage(0); }, [url]);
+  const src = stage === 0 ? url : stage === 1 ? '/images/logo.png' : null;
+  if (!src) {
+    return (
+      <h1 className={textCls} style={{ fontFamily: 'serif' }}>Huda <span className={accent}>Uni</span></h1>
+    );
+  }
+  return <img src={src} alt="Logo" className={cls} onError={() => setStage((x) => x + 1)} />;
+}
+
 export default function HomePage() {
   const [mounted, setMounted] = useState(false);
   const { user, userData, loading: authLoading } = useAuth();
@@ -149,11 +161,7 @@ export default function HomePage() {
           ></div>
           {/* লোগো ব্যাকগ্রাউন্ডের সাথে স্থির; স্ক্রল করা অংশ লোগোর উপর দিয়ে যাবে (উচ্চতা বদলাতে top-[..px] বদলান) */}
           <div className="absolute top-[68px] left-0 right-0 flex justify-center pointer-events-none">
-            {logoUrl ? (
-              <div className="relative h-16 w-40"><img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-lg" /></div>
-            ) : (
-              <h1 className="text-2xl font-bold text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>Huda <span className="text-cyan-400">Uni</span></h1>
-            )}
+            <div className="relative h-16 w-40 flex items-center justify-center"><HomeLogo url={logoUrl} cls="h-full w-full object-contain drop-shadow-lg" textCls="text-2xl font-bold text-white italic tracking-tighter" accent="text-cyan-400" /></div>
           </div>
         </div>
 
@@ -237,15 +245,9 @@ export default function HomePage() {
           >
             <div className="flex flex-col space-y-12 animate-in fade-in slide-in-from-left-8 duration-1000">
               <div className="space-y-4">
-                {logoUrl ? (
-                  <div className="relative h-32 w-64 mb-4">
-                    <img src={logoUrl} alt="Logo" className="h-full w-full object-contain drop-shadow-2xl" />
-                  </div>
-                ) : (
-                  <h1 className="text-8xl font-black text-white italic tracking-tighter" style={{ fontFamily: 'serif' }}>
-                    Huda <span className="text-emerald-400">Uni</span>
-                  </h1>
-                )}
+                <div className="relative h-32 w-64 mb-4 flex items-center">
+                  <HomeLogo url={logoUrl} cls="h-full w-full object-contain drop-shadow-2xl" textCls="text-8xl font-black text-white italic tracking-tighter" accent="text-emerald-400" />
+                </div>
                 <p className="text-emerald-100/40 text-xl tracking-[0.4em] uppercase font-light">International Islamic Uni System</p>
                 <div className="flex items-center space-x-8">
                   <div className="inline-flex flex-col px-6 py-3 bg-white/5 border border-white/10 rounded-3xl backdrop-blur-md text-center text-white">
