@@ -30,11 +30,11 @@ export default function NoticeTicker() {
   const text = live.map((i) => i.text.trim()).join('   ✦   ');
   const dur = Math.max(12, Math.round((text.length * 0.25 * 40) / speed));
   return (
-    <div className="w-full overflow-hidden rounded-full bg-black/40 border border-amber-400/30 py-1.5 my-2" dir="ltr">
+    <div className="w-full overflow-hidden rounded-full bg-black/40 border border-amber-400/30 py-2.5 my-2" dir="ltr">
       <style>{`@keyframes hudaTick{from{transform:translateX(0)}to{transform:translateX(-50%)}}`}</style>
       <div className="flex whitespace-nowrap w-max" style={{ animation: `hudaTick ${dur}s linear infinite` }}>
         {[0, 1].map((k) => (
-          <span key={k} className="px-6 text-[12px] font-bold text-amber-200 font-bengali">{text}   ✦   </span>
+          <span key={k} className="px-6 text-[15px] font-bold text-amber-200 font-bengali">{text}   ✦   </span>
         ))}
       </div>
     </div>
