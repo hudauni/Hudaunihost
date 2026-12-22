@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import { ChevronLeft, MapPin, Bell, BellOff } from 'lucide-react';
 import { computeDay, fmt, ampmBn, bn, NAMES, DEFAULT_ADJUST, DIVISIONS, forbiddenRanges } from '@/lib/prayer';
 import { calendarLines, BN_MONTHS } from '@/lib/dates';
+import { islamicDay } from '@/lib/countdown';
 import { getLoc, setLoc, detectLoc, type Loc } from '@/lib/loc';
 
 const ROWS: [string, string][] = [['sehri', 'সেহরি শেষ'], ['fajr', 'ফজর'], ['sunrise', 'সূর্যোদয়'], ['dhuhr', 'যোহর'], ['asr', 'আসর'], ['maghrib', 'মাগরিব / ইফতার'], ['isha', 'ইশা']];
@@ -31,7 +32,8 @@ export default function PrayerPage() {
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
   const nextKey = order.find((k) => (day as any)[k] * 60 > secs) || 'fajr';
   const nextSec = ((day as any)[nextKey] * 60 - secs + 86400) % 86400 || 0;
-  const cal = calendarLines(base, off);
+  const hj = calendarLines(islamicDay(base, loc.lat, loc.lng), off);
+  const cal = { ...calendarLines(base, off), hijriBn: hj.hijriBn, ar: hj.ar };
   const fr = forbiddenRanges(day);
 
   const mdate = new Date(base.getFullYear(), base.getMonth() + month, 1);

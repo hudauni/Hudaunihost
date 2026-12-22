@@ -7,6 +7,7 @@ import { once } from '@/lib/once';
 import { calendarLines } from '@/lib/dates';
 import { computeDay, fmt, ampmBn, DEFAULT_ADJUST } from '@/lib/prayer';
 import { getLoc } from '@/lib/loc';
+import { islamicDay } from '@/lib/countdown';
 
 export default function CalendarBar() {
   const [off, setOff] = useState<number>(-1);
@@ -24,12 +25,15 @@ export default function CalendarBar() {
     return () => clearInterval(t);
   }, []);
   if (!now) return null;
-  const c = calendarLines(now, off);
+  // আরবি তারিখ মাগরিবে বদলায়; ইংরেজি ও বাংলা তারিখ আগের মতোই
+  const l = getLoc();
+  const iday = islamicDay(now, l.lat, l.lng);
+  const h = calendarLines(iday, off);
+  const c = { ...calendarLines(now, off), hijri: h.hijri, hijriBn: h.hijriBn, arHijri: h.arHijri };
   // রমজান মাসে (হিজরি ৯ম মাস) সেহরি শেষ ও ইফতারের সময় দেখানো
   let ramadan: { sehri: number; iftar: number } | null = null;
   if (c.hijri && c.hijri.month === 9) {
-    const l = getLoc();
-    const t = computeDay(now, l.lat, l.lng, 6, DEFAULT_ADJUST);
+    const t = computeDay(iday, l.lat, l.lng, 6, DEFAULT_ADJUST);
     ramadan = { sehri: t.sehri, iftar: t.maghrib };
   }
   return (

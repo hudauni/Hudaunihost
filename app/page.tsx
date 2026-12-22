@@ -8,6 +8,7 @@ import Navbar from '@/components/Navbar';
 import AssociateId from '@/components/AssociateId';
 import NoticeTicker from '@/components/NoticeTicker';
 import CalendarBar from '@/components/CalendarBar';
+import CountdownBar from '@/components/CountdownBar';
 import MembershipProgress from '@/components/MembershipProgress';
 import HomeVideoFeed from '@/components/HomeVideoFeed';
 import ShareAppButton from '@/components/ShareAppButton';
@@ -187,10 +188,10 @@ export default function HomePage() {
 
           {/* Scrollable Content Area with Vanish Effect */}
           <div
-            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[150px] pb-24"
+            className="absolute inset-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-[138px] pb-24"
           >
             <div className="w-full max-w-[360px] mx-auto flex flex-col items-center px-4">
-              <div className="flex flex-col items-center text-center space-y-1 w-full mb-4">
+              <div className="flex flex-col items-center text-center space-y-1 w-full">
                 <div className="mt-3 flex flex-col items-center gap-0.5 font-bengali">
                   <span className="text-amber-200/90 text-[13px] font-medium">আসসালামু আলাইকুম</span>
                   <span className="text-white text-[20px] font-black leading-tight">{userData?.displayName || user?.displayName || user?.email?.split('@')[0]}</span>
@@ -200,9 +201,10 @@ export default function HomePage() {
               </div>
 
               {/* CONTENT AREA */}
-              <div className="mt-2 w-full flex flex-col items-center">
-                <div className="mt-2 mb-1 shrink-0"><PrayerTimeCircle size={216} /></div>
+              <div className="w-full flex flex-col items-center">
+                <div className="mb-1 shrink-0"><PrayerTimeCircle size={216} /></div>
                 <CalendarBar />
+                <CountdownBar />
 
                 <div className="flex flex-col items-center space-y-3 w-full mt-2">
                   {menuItems.map((item) => {
@@ -252,7 +254,7 @@ export default function HomePage() {
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-3xl p-4 backdrop-blur-md shadow-2xl"><PrayerTimeCircle size={140} /></div>
                 </div>
-                <div className="w-[420px] space-y-2"><NoticeTicker /><CalendarBar /></div>
+                <div className="w-[420px] space-y-2"><NoticeTicker /><CalendarBar /><CountdownBar /></div>
               </div>
             </div>
 

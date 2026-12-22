@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import {
+import { Timer,
   LayoutDashboard,
   BookOpen,
   Video,
@@ -53,6 +53,7 @@ const menuItems = [
   { name: 'নোটিফিকেশন', href: '/admin/notifications', icon: Bell },
   { name: 'ইনভাইটেশন ও গ্রুপ', href: '/admin/invite', icon: MessageCircle },
   { name: 'নোটিশ টিকার ও ক্যালেন্ডার', href: '/admin/ticker', icon: Megaphone },
+  { name: 'কাউন্টডাউন', href: '/admin/countdown', icon: Timer },
   { name: 'ফন্ট ও লেখার রং', href: '/admin/theme', icon: Palette },
   { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
