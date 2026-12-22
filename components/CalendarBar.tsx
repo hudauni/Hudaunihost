@@ -36,30 +36,36 @@ export default function CalendarBar() {
     const t = computeDay(iday, l.lat, l.lng, 6, DEFAULT_ADJUST);
     ramadan = { sehri: t.sehri, iftar: t.maghrib };
   }
+  // তিন কলাম: বামে ইংরেজি, মাঝে আরবি তারিখ (সবচেয়ে বড়), ডানে বাংলা
+  const [enWeek, enDate] = c.enDay.split(', ');
+  const [enMonth, enYear] = c.enMonthYear.split(' ');
+  const [bnWeek, bnDate] = c.bnDay.split(', ');
+  const [bnMonth, bnYear] = c.bnMonthYear.split(' ');
+  const hj = c.hijriBn.split(' ');
+  const hjYear = hj.splice(-2).join(' ');
+
   return (
-    <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-3 py-2 text-center active:scale-95 transition-all">
-      {/* উপরে মাঝখানে হাইলাইট: আরবি (হিজরি) তারিখ এক লাইনে */}
-      {c.hijriBn && (
-        <div className="mx-auto inline-block px-4 py-1.5 rounded-3xl bg-amber-400/15 border border-amber-300/30 leading-snug">
-          <p className="text-[13px] font-black text-amber-200 font-bengali">{c.hijriBn}</p>
-          <p dir="rtl" className="text-[14px] font-bold text-amber-100" style={{ fontFamily: 'serif' }}>{c.arHijri}</p>
+    <Link href="/prayer/" className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-2 py-1.5 active:scale-95 transition-all">
+      <div className="flex items-center gap-1.5">
+        <div className="flex-1 min-w-0 text-center leading-snug" dir="ltr">
+          <p className="text-[11px] text-white/70">{enWeek}</p>
+          <p className="text-[12px] font-bold text-white whitespace-nowrap">{enDate} {enMonth}</p>
+          <p className="text-[11px] text-white/60">{enYear}</p>
         </div>
-      )}
-      {/* নিচে দুই পাশে: বামে ইংরেজি, ডানে বাংলা — প্রতিটি দুই লাইনে */}
-      <div className="grid grid-cols-2 gap-2 mt-1.5">
-        <div className="text-left border-r border-white/10 pr-2" dir="ltr">
-          <p className="text-[12px] font-bold text-white leading-snug">{c.enDay}</p>
-          <p className="text-[11px] text-white/60 leading-snug">{c.enMonthYear}</p>
+        <div className="shrink-0 min-w-[116px] text-center rounded-2xl bg-black/45 border border-amber-400/50 px-2.5 py-1 font-bengali leading-tight">
+          <p className="text-[19px] font-black text-amber-300 whitespace-nowrap">{hj.join(' ')}</p>
+          <p className="text-[11px] font-bold text-amber-100/80">{hjYear}</p>
+          <p className="text-[9px] text-emerald-300 mt-0.5">বিস্তারিত →</p>
         </div>
-        <div className="text-right pl-2">
-          <p className="text-[12px] font-bold text-white font-bengali leading-snug">{c.bnDay}</p>
-          <p className="text-[11px] text-white/60 font-bengali leading-snug">{c.bnMonthYear}</p>
+        <div className="flex-1 min-w-0 text-center leading-snug font-bengali">
+          <p className="text-[11px] text-white/70">{bnWeek}</p>
+          <p className="text-[12px] font-bold text-white whitespace-nowrap">{bnDate} {bnMonth}</p>
+          <p className="text-[11px] text-white/60">{bnYear}</p>
         </div>
       </div>
       {ramadan && (
-        <p className="text-[12px] text-amber-300 font-bold font-bengali mt-1">🌙 সেহরি শেষ {ampmBn(ramadan.sehri)} {fmt(ramadan.sehri)} • ইফতার {ampmBn(ramadan.iftar)} {fmt(ramadan.iftar)}</p>
+        <p className="text-[12px] text-amber-300 font-bold font-bengali text-center mt-1">🌙 সেহরি শেষ {ampmBn(ramadan.sehri)} {fmt(ramadan.sehri)} • ইফতার {ampmBn(ramadan.iftar)} {fmt(ramadan.iftar)}</p>
       )}
-      <p className="text-[11px] text-emerald-300 font-bold font-bengali mt-1">বিস্তারিত ক্যালেন্ডার দেখুন →</p>
     </Link>
   );
 }
