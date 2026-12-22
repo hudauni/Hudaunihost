@@ -155,14 +155,10 @@ export default function HomePage() {
           <div
             className="absolute inset-0 bg-no-repeat bg-cover bg-center"
             style={{
-              backgroundImage: "url('/images/mainimg.webp')",
+              backgroundImage: "url('/images/homebg.webp')",
               backgroundSize: "100% 100%"
             }}
           ></div>
-          {/* লোগো ব্যাকগ্রাউন্ডের সাথে স্থির; স্ক্রল করা অংশ লোগোর উপর দিয়ে যাবে (উচ্চতা বদলাতে top-[..px] বদলান) */}
-          <div className="absolute top-[68px] left-0 right-0 flex justify-center pointer-events-none">
-            <div className="relative h-16 w-40 flex items-center justify-center"><HomeLogo url={logoUrl} cls="h-full w-full object-contain drop-shadow-lg" textCls="text-2xl font-bold text-white italic tracking-tighter" accent="text-cyan-400" /></div>
-          </div>
         </div>
 
         <div className="lg:hidden relative z-10 w-full h-screen overflow-hidden">
