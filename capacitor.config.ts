@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.kaium.hudauni',
   appName: 'Huda Uni',
-  webDir: 'out',
+  webDir: 'android-fallback',
   // লোডের সময় সাদা ঝলক না দেখিয়ে অ্যাপের গাঢ় রং দেখাবে
   backgroundColor: '#001a1a',
   server: {
