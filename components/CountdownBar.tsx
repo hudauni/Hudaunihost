@@ -39,7 +39,7 @@ export default function CountdownBar() {
   ];
 
   return (
-    <div className="w-full max-w-[292px] mx-auto mt-1.5 flex items-center gap-1 bg-black/30 border border-amber-400/30 rounded-2xl px-1.5 py-0.5 font-bengali">
+    <div className="w-full max-w-[292px] mx-auto mt-3 flex items-center gap-1 bg-black/30 border border-amber-400/30 rounded-2xl px-1.5 py-0.5 font-bengali">
       <div className="flex-1 min-w-0 text-center leading-tight">
         <p className="text-[15px] font-bold text-amber-200 break-words">{data.title}</p>
         <p className="text-[11px] text-white/70">আসতে বাকি</p>
