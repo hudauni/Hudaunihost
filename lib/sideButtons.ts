@@ -28,7 +28,7 @@ export const SIDE_ICONS: Record<string, { name: string; Icon: any }> = {
 };
 
 export const DEFAULT_SIDE: SideConfig = {
-  left: { label: 'আল কুরআন', href: '/quran', icon: 'book' },
+  left: { label: 'রিপোর্টিং', href: '/shirq/report', icon: 'calendar' },
   right: { label: 'শির্ক ডিটেক্টর', href: '/shirq', icon: 'search' },
 };
 
@@ -38,4 +38,13 @@ export function mergeSide(d: any): SideConfig {
     return { label: String(x.label ?? ''), href: String(x.href ?? ''), icon: SIDE_ICONS[x.icon] ? x.icon : def.icon };
   };
   return { left: pick(d?.left, DEFAULT_SIDE.left), right: pick(d?.right, DEFAULT_SIDE.right) };
+}
+
+// কাউন্টডাউন বারের নিচের বোতামসারি (অ্যাডমিন: settings/quickButtons) — প্রতি সারিতে ৪টি
+export const MAX_QUICK = 24;
+export function mergeQuick(d: any): SideBtn[] {
+  const arr = Array.isArray(d?.items) ? d.items : [];
+  return arr.slice(0, MAX_QUICK).map((x: any) => ({
+    label: String(x?.label ?? ''), href: String(x?.href ?? ''), icon: SIDE_ICONS[x?.icon] ? x.icon : 'star',
+  })).filter((b: SideBtn) => b.label.trim() || b.href.trim());
 }

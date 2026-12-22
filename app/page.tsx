@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, where, onSnapshot } from 'firebase/firestore';
 import { getCache, setCache } from '@/lib/cache';
-import { SIDE_ICONS, DEFAULT_SIDE, mergeSide, SideConfig, SideBtn } from '@/lib/sideButtons';
+import { SIDE_ICONS, DEFAULT_SIDE, mergeSide, mergeQuick, SideConfig, SideBtn } from '@/lib/sideButtons';
 
 import HudaSpinner from '@/components/HudaSpinner';
 // Lazy load heavy components
@@ -73,6 +73,7 @@ export default function HomePage() {
   const { user, userData, loading: authLoading } = useAuth();
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [side, setSide] = useState<SideConfig>(DEFAULT_SIDE);
+  const [quick, setQuick] = useState<SideBtn[]>([]);
   const [menuItems, setMenuItems] = useState<any[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
 
@@ -125,6 +126,15 @@ export default function HomePage() {
       const c = localStorage.getItem('huda_side');
       if (c) setSide(mergeSide(JSON.parse(c)));
     } catch (e) {}
+    try {
+      const q = localStorage.getItem('huda_quick');
+      if (q) setQuick(mergeQuick(JSON.parse(q)));
+    } catch (e) {}
+    getDoc(doc(db, 'settings', 'quickButtons')).then((sn) => {
+      const d = sn.exists() ? sn.data() : { items: [] };
+      setQuick(mergeQuick(d));
+      try { localStorage.setItem('huda_quick', JSON.stringify(d)); } catch (e) {}
+    }).catch(() => {});
     getDoc(doc(db, 'settings', 'sideButtons')).then((sn) => {
       if (sn.exists()) {
         setSide(mergeSide(sn.data()));
@@ -242,12 +252,17 @@ export default function HomePage() {
               {/* CONTENT AREA */}
               <div className="w-full flex flex-col items-center">
                 <div className="mb-1 shrink-0 w-full flex items-start justify-between">
-                  <div className="pt-[40px]"><SideRoundButton b={side.left} /></div>
+                  <div className="pt-[10px] translate-x-[12px]"><SideRoundButton b={side.left} /></div>
                   <PrayerTimeCircle size={216} />
-                  <div className="pt-[40px]"><SideRoundButton b={side.right} /></div>
+                  <div className="pt-[10px] -translate-x-[12px]"><SideRoundButton b={side.right} /></div>
                 </div>
                 <CalendarBar />
                 <CountdownBar />
+                {quick.length > 0 && (
+                  <div className="w-full grid grid-cols-4 gap-y-3 mt-3 justify-items-center">
+                    {quick.map((b, i) => <SideRoundButton key={i} b={b} />)}
+                  </div>
+                )}
 
                 <div className="flex flex-col items-center space-y-3 w-full mt-2">
                   {menuItems.map((item) => {

@@ -48,7 +48,7 @@ export default function CountdownBar() {
         {rings.map(([v, label, f]) => (
           <div key={label} className="w-[50px] h-[50px] rounded-full p-[3px]" style={{ background: `conic-gradient(#f5c542 ${f * 360}deg, rgba(255,255,255,0.12) 0)` }}>
             <div className="w-full h-full rounded-full bg-[#06343a] flex flex-col items-center justify-center leading-none">
-              <span className={`text-[14px] font-bold text-amber-200`}>{bn(v)}</span>
+              <span className="text-[14px] font-bold" style={{ color: label === 'সেকেন্ড' ? '#22d3ee' : '#fde68a' }}>{bn(v)}</span>
               <span className={`text-[10px] font-bold mt-0.5 text-amber-200`}>{label}</span>
             </div>
           </div>

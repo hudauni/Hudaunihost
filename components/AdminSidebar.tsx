@@ -25,7 +25,8 @@ import { Timer,
   Megaphone,
   Palette,
   Smartphone,
-  ClipboardCheck
+  ClipboardCheck,
+  LayoutGrid
 } from 'lucide-react';
 
 const menuItems = [
@@ -58,6 +59,7 @@ const menuItems = [
   { name: 'ফন্ট ও লেখার রং', href: '/admin/theme', icon: Palette },
   { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
   { name: 'সার্কেলের পাশের বোতাম', href: '/admin/side-buttons', icon: CircleDot },
+  { name: 'নিচের বোতামসারি (৪টি করে)', href: '/admin/quick-buttons', icon: LayoutGrid },
   { name: 'শির্ক ডিটেক্টর (শিক্ষক)', href: '/admin/shirq', icon: ClipboardCheck },
   { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
