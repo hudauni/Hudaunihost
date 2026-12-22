@@ -83,9 +83,21 @@ async function capture(): Promise<string | null> {
   });
 }
 
+function note(msg: string) {
+  try {
+    const d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:rgba(0,34,34,.92);border:1px solid rgba(252,211,77,.6);color:#fde68a;border-radius:16px;padding:10px 14px;font-size:12px;text-align:center;font-family:sans-serif';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 6000);
+  } catch {}
+}
+
 export default function HomeSnapshot() {
   useEffect(() => {
-    if (!isNativeApp()) return;
+    if (!isNativeApp()) {
+      try { if (/; wv\)/.test(navigator.userAgent) && !sessionStorage.getItem('huda_snap_n')) { sessionStorage.setItem('huda_snap_n', '1'); setTimeout(() => note('অফলাইন কপি: অ্যাপ চিনতে পারেনি'), 6000); } } catch {}
+      return;
+    }
     let stop = false, busy = false;
     const run = async () => {
       if (stop || busy || !navigator.onLine || document.visibilityState === 'hidden') return;
@@ -100,7 +112,8 @@ export default function HomeSnapshot() {
         if (localStorage.getItem('huda_snap_sig') === key) return;
         await writeSnapshot(json);
         localStorage.setItem('huda_snap_sig', key);
-      } catch {} finally { busy = false; }
+        note('অফলাইন কপি সংরক্ষিত (' + Math.round(json.length / 1024) + ' KB)');
+      } catch (e: any) { note('অফলাইন কপি সংরক্ষণ ব্যর্থ: ' + String((e && (e.message || e.errorMessage)) || e).slice(0, 80)); } finally { busy = false; }
     };
     const t1 = setTimeout(run, 5000);
     const t2 = setInterval(run, 120000);
