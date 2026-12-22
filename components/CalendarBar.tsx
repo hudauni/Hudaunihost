@@ -48,14 +48,14 @@ export default function CalendarBar({ detail = false }: { detail?: boolean }) {
   const Box: React.ElementType = detail ? 'div' : Link;
 
   return (
-    <Box {...(detail ? {} : { href: '/prayer/' })} className="block w-full bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-2 py-1.5 active:scale-95 transition-all">
-      <div className="flex items-center gap-1.5">
+    <Box {...(detail ? {} : { href: '/prayer/' })} className="block w-full max-w-[292px] mx-auto bg-white/5 backdrop-blur-xl border border-amber-200/20 rounded-2xl px-1 py-0.5 active:scale-95 transition-all">
+      <div className="flex items-center gap-1">
         <div className="flex-1 min-w-0 text-center leading-snug" dir="ltr">
           <p className="text-[11px] text-white/70">{enWeek}</p>
           <p className="text-[12px] font-bold text-white whitespace-nowrap">{enDate} {enMonth}</p>
           <p className="text-[11px] text-white/60">{enYear}</p>
         </div>
-        <div className="shrink-0 min-w-[116px] text-center rounded-2xl bg-black/45 border border-amber-400/50 px-2.5 py-1 font-bengali leading-tight">
+        <div className="shrink-0 min-w-[104px] text-center rounded-2xl bg-black/45 border border-amber-400/50 px-2 py-0.5 font-bengali leading-tight">
           <p className="text-[19px] font-black text-amber-300 whitespace-nowrap">{hj.join(' ')}</p>
           <p className="text-[11px] font-bold text-amber-100/80">{hjYear}</p>
           {detail

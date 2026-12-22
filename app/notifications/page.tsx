@@ -143,7 +143,7 @@ export default function NotificationsPage() {
                     {getTypeIcon(n.type)}
                   </div>
 
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 min-w-0 space-y-2 [overflow-wrap:anywhere]">
                     <div className="flex justify-between items-start gap-4">
                       <h3 className="font-bold font-bengali text-white/90 leading-tight">
                         {n.title}
