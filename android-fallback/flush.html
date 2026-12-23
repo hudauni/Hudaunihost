@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>sync</title></head><body><script>
+(async function(){
+  var q=[];try{q=JSON.parse(localStorage.getItem('shirq_q')||'[]')}catch(e){}
+  var api=localStorage.getItem('shirq_api');if(!q.length||!api)return;
+  var left=[];
+  for(var i=0;i<q.length;i++){
+    try{
+      var r=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q[i])});
+      var j=await r.json();
+      if(!(j&&j.ok)&&j&&/\u09ac\u09cd\u09af\u09b8\u09cd\u09a4|\u09b8\u09be\u09b0\u09cd\u09ad\u09be\u09b0/.test(String(j.error||'')))left.push(q[i]);
+    }catch(e){left.push(q[i])}
+  }
+  try{localStorage.setItem('shirq_q',JSON.stringify(left))}catch(e){}
+})();
+</script></body></html>

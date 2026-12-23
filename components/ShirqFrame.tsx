@@ -6,6 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import HudaSpinner from '@/components/HudaSpinner';
+import { isNativeApp, fsWrite } from '@/lib/homeSnap';
 
 type Props = { mode: 'student' | 'teacher'; tab?: 'quiz' | 'report'; title: string; embedded?: boolean };
 type Profile = { id: string; mobile: string; name: string };
@@ -61,6 +62,11 @@ export default function ShirqFrame({ mode, tab = 'quiz', title, embedded = false
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data && e.data.huda && e.data.type === 'ready') setReady(true);
+      if (e.data && e.data.huda && e.data.type === 'state' && e.data.S && isNativeApp()) {
+        // রিপোর্টের সর্বশেষ অবস্থা ফোনে রাখা: নেট ছাড়া অ্যাপের অফলাইন পেজ থেকে রিপোর্ট লেখা যাবে
+        const S = e.data.S; clearTimeout((onMsg as any).t);
+        (onMsg as any).t = setTimeout(() => { fsWrite('huda_shirq/state.json', JSON.stringify({ ts: Date.now(), S })).catch(() => {}); }, 800);
+      }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);

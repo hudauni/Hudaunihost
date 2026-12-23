@@ -126,7 +126,8 @@ html.emb .hide-emb{display:none!important}
 <div id="ov"><div class="in" id="ovin"></div></div>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbwO2IlGV-qii18D6gHEJ2ZOveuTeY3R7NarEP7szDuBo1cNMXfIiYSpKcdNcATHVCyX/exec';
-const EMB=(function(){try{return window.parent!==window}catch(e){return true}})();
+const OFFLINE=!!window.__HUDA_OFFLINE; // অ্যাপের অফলাইন পেজ থেকে চললে: নেট ছাড়া, ফোনে জমানো তথ্য দিয়ে
+const EMB=OFFLINE||(function(){try{return window.parent!==window}catch(e){return true}})();
 if(EMB)document.documentElement.classList.add('emb');
 let TOKEN='';
 const ADMIN_WA='8801977889080';
@@ -191,7 +192,32 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
 function busy(on){$('#busy').classList.toggle('on',on)}
+function pushState(){try{if(EMB&&!OFFLINE&&S&&S.student)parent.postMessage({huda:1,type:'state',S:S},location.origin)}catch(e){}}
+function offToday(){
+  try{
+    const dn=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)+(d.getHours()>=18?1:0);
+    const ts=new Date(window.__HUDA_STATE_TS||Date.now()),now=new Date();
+    return addD(window.__HUDA_STATE.today,dn(now)-dn(ts))}catch(e){return window.__HUDA_STATE.today}}
+function offQueue(){try{return JSON.parse(localStorage.getItem('shirq_q')||'[]')}catch(e){return[]}}
+async function offlineApi(b){
+  if(b.action!=='saveDay')return{ok:false,error:'এই কাজটি ইন্টারনেট ছাড়া হবে না। নেট এলে করুন। (অফলাইনে শুধু আজকের রিপোর্ট লেখা যায়)'};
+  const m=monthOf(S,b.monthKey);if(!m)return{ok:false,error:'মাস পাওয়া যায়নি।'};
+  const dn=Math.round(Number(b.day));
+  if(!isOpen(S,m,dn))return{ok:false,error:'এই দিনের রিপোর্ট এখন আর পরিবর্তন করা যাবে না।'};
+  const vals=ITEMS.map((it,i)=>{const raw=b.values?b.values[i]:null,k=it[1];
+    if(k==='t')return raw?1:0;
+    if(k==='n'){const v=Number(raw);return isNaN(v)||v<0?0:Math.min(1000,Math.round(v*100)/100)}
+    return null});
+  const note=String(b.note||'').trim().slice(0,500);
+  const rec=dayRec(S,m.monthKey,dn);
+  if(rec){rec.values=vals;rec.note=note}else S.days.push({monthKey:m.monthKey,day:dn,values:vals,note:note,onTime:mdate(m,dn)===S.today});
+  const q=offQueue().filter(x=>!(x.monthKey===m.monthKey&&x.day===dn));
+  q.push({action:'saveDay',id:S.student.id,mobile:S.student.mobile,monthKey:m.monthKey,day:dn,values:b.values,note:note,at:Date.now()});
+  try{localStorage.setItem('shirq_q',JSON.stringify(q))}catch(e){}
+  try{window.parent.postMessage({huda:1,type:'queue',n:q.length},'*')}catch(e){}
+  return{ok:true,state:S}}
 async function api(body){
+  if(OFFLINE)return offlineApi(body);
   if(TOKEN&&/^t[A-Z]/.test(body.action||'')){body=Object.assign({},body,{idToken:TOKEN})}
   busy(true);
   try{
@@ -328,7 +354,7 @@ function afterState(){
   if(!UI.sumMk||!monthOf(S,UI.sumMk))UI.sumMk=m?m.monthKey:null}
 function applyState(r){
   if(!r.ok){toast(r.error);if(r.authFail){logout()}return false}
-  S=r.state;if(UI.mk&&!monthOf(S,UI.mk)){const m=curMonth(S);UI.mk=m?m.monthKey:null}
+  S=r.state;pushState();if(UI.mk&&!monthOf(S,UI.mk)){const m=curMonth(S);UI.mk=m?m.monthKey:null}
   if(!UI.mk){const m=curMonth(S);UI.mk=m?m.monthKey:null}
   if(!UI.sumMk)UI.sumMk=UI.mk;return true}
 function logout(){S=null;UI.qz=null;UI.qview='result';UI.needName=false;UI.form=null;lsDel('shirq_user');render()}
@@ -752,7 +778,7 @@ async function startEmb(){
   if(!hp.id||!hp.mobile){UI.err='প্রোফাইলে অ্যাসোসিয়েট আইডি বা মোবাইল নম্বর পাওয়া যায়নি। হোমে ফিরে জয়েন সম্পন্ন করুন।';render();return}
   let r=await api({action:'login',id:hp.id,mobile:hp.mobile,name:''});
   if(r.ok&&r.needName)r=await api({action:'login',id:hp.id,mobile:hp.mobile,name:hp.name||'সদস্য'});
-  if(r.ok&&r.state){S=r.state;afterState();UI.tab=m.tab||'quiz';UI.qview='result';render();return}
+  if(r.ok&&r.state){S=r.state;pushState();afterState();UI.tab=m.tab||'quiz';UI.qview='result';render();return}
   UI.err=r.error||'যাচাই করা যায়নি।';render()}
 function initEmb(){
   window.addEventListener('message',function(ev){
@@ -768,7 +794,13 @@ function initEmb(){
   try{parent.postMessage({huda:1,type:'ready'},location.origin)}catch(e){}}
 
 // ---------- boot ----------
+function startOffline(){
+  S=window.__HUDA_STATE;S.today=offToday();afterState();UI.tab=window.__HUDA_TAB||'quiz';UI.qview='result';
+  const b=document.createElement('div');b.id='offbar';b.textContent='অফলাইন: রিপোর্ট ফোনে জমছে, নেট এলে নিজে জমা হবে';
+  b.style.cssText='position:sticky;top:0;z-index:50;background:rgba(245,158,11,.18);border:1px solid rgba(252,211,77,.4);color:#fde68a;border-radius:12px;padding:6px 10px;margin:6px;font-size:12px;text-align:center';
+  document.body.insertBefore(b,document.body.firstChild);render()}
 (async function(){
+  if(OFFLINE){startOffline();return}
   if(EMB){initEmb();return}
   const tp=lsGet('shirq_t'),su=lsGet('shirq_user');
   if(tp){UI.loginMode='teacher';if(await tLoad(tp,true))return;UI.loginMode='student'}

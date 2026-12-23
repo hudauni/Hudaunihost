@@ -5,7 +5,7 @@ export function isNativeApp(): boolean {
   try { return !!(window as any).Capacitor?.isNativePlatform?.(); } catch { return false; }
 }
 
-function call(method: string, opts: any): Promise<any> {
+export function fsCall(method: string, opts: any): Promise<any> {
   const C = (window as any).Capacitor;
   if (C?.nativePromise) return C.nativePromise('Filesystem', method, opts);
   const P = C?.Plugins?.Filesystem;
@@ -14,13 +14,25 @@ function call(method: string, opts: any): Promise<any> {
 }
 
 export async function writeSnapshot(json: string) {
-  await call('writeFile', { path: SNAP_FILE, directory: 'DATA', data: json, encoding: 'utf8', recursive: true });
+  await fsCall('writeFile', { path: SNAP_FILE, directory: 'DATA', data: json, encoding: 'utf8', recursive: true });
 }
 
 export function clearHomeSnapshot() {
   try {
     if (!isNativeApp()) return;
-    call('deleteFile', { path: SNAP_FILE, directory: 'DATA' }).catch(() => {});
+    fsCall('deleteFile', { path: SNAP_FILE, directory: 'DATA' }).catch(() => {});
     localStorage.removeItem('huda_snap_sig');
+    ['huda_vault_ts', 'huda_vault_sig', 'huda_pf_ts'].forEach((k) => localStorage.removeItem(k));
+    fsRmdir('huda_vault'); fsRmdir('huda_shirq');
   } catch {}
+}
+
+export async function fsWrite(path: string, text: string) {
+  await fsCall('writeFile', { path, directory: 'DATA', data: text, encoding: 'utf8', recursive: true });
+}
+export async function fsRead(path: string): Promise<string | null> {
+  try { const r = await fsCall('readFile', { path, directory: 'DATA', encoding: 'utf8' }); return typeof r.data === 'string' ? r.data : null; } catch { return null; }
+}
+export async function fsRmdir(path: string) {
+  try { await fsCall('rmdir', { path, directory: 'DATA', recursive: true }); } catch {}
 }

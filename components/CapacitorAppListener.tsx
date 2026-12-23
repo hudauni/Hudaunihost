@@ -10,6 +10,7 @@ export default function CapacitorAppListener() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (window.top !== window) return; // অফলাইন-ভল্টের লুকানো ফ্রেমে ব্যাক-বোতাম ধরা হবে না
     if (Capacitor.isNativePlatform()) {
       const handleBackButton = () => {
         // জয়েন ডায়ালগ খোলা থাকলে: অ্যাপ বন্ধ না করে শুধু ডায়ালগ বন্ধ হবে

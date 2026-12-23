@@ -94,6 +94,7 @@ function note(msg: string) {
 
 export default function HomeSnapshot() {
   useEffect(() => {
+    if (window.top !== window) return;
     if (!isNativeApp()) {
       try { if (/; wv\)/.test(navigator.userAgent) && !sessionStorage.getItem('huda_snap_n')) { sessionStorage.setItem('huda_snap_n', '1'); setTimeout(() => note('অফলাইন কপি: অ্যাপ চিনতে পারেনি'), 6000); } } catch {}
       return;

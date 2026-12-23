@@ -8,6 +8,9 @@ import ThemeApplier from "@/components/ThemeApplier";
 import BootHider from "@/components/BootHider";
 import ApkUpdateNotice from "@/components/ApkUpdateNotice";
 import OfflineGuard from "@/components/OfflineGuard";
+import PageVault from "@/components/PageVault";
+import OfflinePack from "@/components/OfflinePack";
+import OfflineSync from "@/components/OfflineSync";
 import { LOADER_CSS, LOADER_MARKUP } from "@/lib/loaderCss";
 
 // শুরুর লোডিং পর্দা: পেজের স্ক্রিপ্ট আসার আগেই দেখা যায়; ধীর নেটে বার্তা ও পুনরায় চেষ্টার বোতাম আসে
@@ -60,6 +63,9 @@ export default function RootLayout({
           <BootHider />
           <ApkUpdateNotice />
           <OfflineGuard />
+          <PageVault />
+          <OfflinePack />
+          <OfflineSync />
           <CapacitorAppListener />
           <JoinDialog />
           <ThemeApplier />
