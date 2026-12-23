@@ -27,6 +27,9 @@ const PrayerTimeCircle = dynamic(() => import('@/components/PrayerTimeCircle'), 
   loading: () => <div className="w-[150px] h-[150px] rounded-full bg-white/5 animate-pulse flex items-center justify-center text-[10px] text-white/20">Loading Times...</div>
 });
 
+// ভেতরের লিংকের শেষে / বসায়; ?id= বা # থাকলে কিংবা বাইরের লিংক হলে যেমন আছে তেমন রাখে
+const withSlash = (h: string) => (/^https?:\/\/|[?#]/i.test(h) || h.endsWith('/') ? h : `${h}/`);
+
 // /shirq এবং বাইরের (https) লিংক সাধারণ লিংক হিসেবে পুরো পেজ লোড করে খুলবে
 function MenuLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
   if (/^https?:\/\//i.test(href)) {
@@ -54,7 +57,7 @@ function SideRoundButton({ b }: { b: SideBtn }) {
     </>
   );
   if (!href) return <div className={cls}>{inner}</div>;
-  return <MenuLink href={/^https?:\/\//i.test(href) || href.endsWith('/') ? href : href + '/'} className={cls}>{inner}</MenuLink>;
+  return <MenuLink href={withSlash(href)} className={cls}>{inner}</MenuLink>;
 }
 
 function HomeLogo({ url, cls, textCls, accent }: { url: string | null; cls: string; textCls: string; accent: string }) {
@@ -269,7 +272,7 @@ export default function HomePage() {
                 <div className="flex flex-col items-center space-y-3 w-full mt-2">
                   {menuItems.map((item) => {
                     const isHierarchy = item.type === 'hierarchy';
-                    const href = isHierarchy ? `/explore/category/?id=${item.id}` : (item.href.endsWith('/') ? item.href : `${item.href}/`);
+                    const href = isHierarchy ? `/explore/category/?id=${item.id}` : withSlash(item.href);
                     return (
                       <MenuLink
                         key={item.id}
@@ -324,7 +327,7 @@ export default function HomePage() {
                 {menuItems.map((item) => (
                   <MenuLink
                     key={item.id}
-                    href={item.href.endsWith('/') ? item.href : `${item.href}/`}
+                    href={withSlash(item.href)}
                     className="group relative w-full py-5 px-8 bg-white/[0.05] backdrop-blur-3xl rounded-full flex items-center justify-center transition-all duration-300 border border-white/10 shadow-2xl hover:bg-white/[0.08] hover:translate-x-2 flex-shrink-0"
                   >
                     <span className="text-white text-xl font-bold tracking-wide group-hover:text-emerald-400 transition-colors font-bengali">{item.title}</span>
