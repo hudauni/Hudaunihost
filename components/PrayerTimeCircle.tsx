@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useId } from 'react';
 import Link from 'next/link';
-import { computeDay, forbiddenRanges, NAMES, bn, fmt, DEFAULT_ADJUST, type DayTimes } from '@/lib/prayer';
+import { computeDay, forbiddenRanges, NAMES, bn, fmt, DEFAULT_ADJUST, devTz, type DayTimes } from '@/lib/prayer';
 import { getLoc, detectLoc } from '@/lib/loc';
 
 // অফলাইনে নিজস্ব গণনায় চলে (API লাগে না) — লোকেশন সেভ থাকলে সেটা, নইলে ঢাকা
@@ -21,7 +21,7 @@ export default function PrayerTimeCircle({ size = 200 }: { size?: number }) {
 
   let view: { prayerKey: string; forb: boolean; left: number; pct: number; from: number; to: number } | null = null;
   if (tick) {
-    const day = (off: number): DayTimes => { const d = new Date(tick); d.setDate(d.getDate() + off); return computeDay(d, loc.lat, loc.lng, 6, DEFAULT_ADJUST); };
+    const day = (off: number): DayTimes => { const d = new Date(tick); d.setDate(d.getDate() + off); return computeDay(d, loc.lat, loc.lng, devTz(d), DEFAULT_ADJUST); };
     const y = day(-1), t = day(0), n = day(1);
     const seq = (x: DayTimes, base: number) => ([
       ['fajr', x.fajr], ['sunrise', x.sunrise], ['ishraq', x.ishraq], ['chasht', x.chasht], ['dhuhr', x.dhuhr], ['asr', x.asr], ['maghrib', x.maghrib], ['isha', x.isha],

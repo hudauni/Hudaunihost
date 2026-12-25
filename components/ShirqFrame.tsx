@@ -62,6 +62,19 @@ export default function ShirqFrame({ mode, tab = 'quiz', title, embedded = false
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data && e.data.huda && e.data.type === 'ready') setReady(true);
+      if (e.data && e.data.huda && e.data.type === 'share' && typeof e.data.text === 'string') {
+        const text: string = e.data.text;
+        (async () => {
+          try {
+            const sp = (window as any).Capacitor?.Plugins?.Share;
+            if (sp?.share) { await sp.share({ title: 'হুদা ইউনি', text, dialogTitle: 'ইনভাইটেশন শেয়ার করুন' }); return; }
+            if (navigator.share) { await navigator.share({ title: 'হুদা ইউনি', text }); return; }
+          } catch (err: any) { if (err && (err.name === 'AbortError' || /cancel/i.test(String(err.message || err)))) return; }
+          try { await navigator.clipboard.writeText(text); alert('মেসেজ কপি হয়েছে। এবার হোয়াটসঅ্যাপে পেস্ট করে পাঠান।'); }
+          catch { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); }
+        })();
+        return;
+      }
       if (e.data && e.data.huda && e.data.type === 'state' && e.data.S && isNativeApp()) {
         // রিপোর্টের সর্বশেষ অবস্থা ফোনে রাখা: নেট ছাড়া অ্যাপের অফলাইন পেজ থেকে রিপোর্ট লেখা যাবে
         const S = e.data.S; clearTimeout((onMsg as any).t);

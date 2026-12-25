@@ -44,6 +44,29 @@ async function quranPack() {
   localStorage.setItem('huda_qpack', QV);
 }
 
+// অতিরিক্ত অনুবাদ ও তাজউইদ রঙ (আলাদা পতাকা — মূল প্যাক আবার নামে না)
+const XV = '1';
+async function quranExtras() {
+  if (localStorage.getItem('huda_qx') === XV) return;
+  let okAll = true;
+  for (const ed of ['bn.bengali', 'bn.hoque', 'en.sahih']) {
+    try {
+      const j = await getJson(`https://api.alquran.cloud/v1/quran/${ed}`, 90000);
+      const sur = j?.data?.surahs;
+      if (!Array.isArray(sur) || sur.length !== 114) throw new Error(ed);
+      await fsWrite(`huda_quran/trx_${ed}.json`, JSON.stringify(sur.map((x: any) => x.ayahs.map((a: any) => String(a.text || '')))));
+    } catch { okAll = false; }
+    await sleep(1500);
+  }
+  try {
+    const j = await getJson('https://api.alquran.cloud/v1/quran/quran-tajweed', 120000);
+    const sur = j?.data?.surahs;
+    if (!Array.isArray(sur) || sur.length !== 114) throw new Error('taj');
+    await fsWrite('huda_quran/taj.json', JSON.stringify(sur.map((x: any) => x.ayahs.map((a: any) => String(a.text || '')))));
+  } catch { okAll = false; }
+  if (okAll) localStorage.setItem('huda_qx', XV);
+}
+
 async function shirqCore() {
   const r = await fetch('/shirq-core/index.html', { cache: 'no-cache' });
   if (!r.ok) return;
@@ -64,6 +87,9 @@ export default function OfflinePack() {
       await sleep(3000);
       if (stop || !navigator.onLine) return;
       try { await quranPack(); } catch {}
+      await sleep(3000);
+      if (stop || !navigator.onLine) return;
+      try { await quranExtras(); } catch {}
     }, 20000);
     return () => { stop = true; clearTimeout(t); };
   }, []);

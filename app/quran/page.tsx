@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ChevronLeft, BookOpen, Search, X, PlayCircle, ChevronRight } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
@@ -32,6 +33,7 @@ interface Surah {
 }
 
 export default function QuranListPage() {
+  const router = useRouter();
   const { userData } = useAuth();
   const [surahs, setSurahs] = useState<Surah[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,8 +142,7 @@ export default function QuranListPage() {
             <div className="w-full px-6 mt-6">
               <button
                 onClick={() => {
-                  setInitialAyah(lastRead.ayahNum);
-                  setSelectedSurahId(lastRead.surahId);
+                  router.push(`/quran/${lastRead.surahId}/#ayah-${lastRead.surahId}-${lastRead.ayahNum}`);
                 }}
                 className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-[#001a1a] rounded-xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
               >
@@ -160,7 +161,7 @@ export default function QuranListPage() {
               filteredSurahs.map((surah) => (
                 <button
                   key={surah.number}
-                  onClick={() => setSelectedSurahId(surah.number)}
+                  onClick={() => router.push(`/quran/${surah.number}/`)}
                   className="w-full max-w-[320px] p-4 bg-white/[0.03] backdrop-blur-xl rounded-xl border border-white/5 flex items-center justify-between active:bg-white/10 transition-all shadow-lg text-left"
                 >
                   <div className="flex items-center space-x-4 flex-1">
@@ -216,8 +217,7 @@ export default function QuranListPage() {
               <div className="w-full max-w-md mb-16 animate-in fade-in slide-in-from-top-4 duration-700">
                 <button
                   onClick={() => {
-                    setInitialAyah(lastRead.ayahNum);
-                    setSelectedSurahId(lastRead.surahId);
+                    router.push(`/quran/${lastRead.surahId}/#ayah-${lastRead.surahId}-${lastRead.ayahNum}`);
                   }}
                   className="w-full py-5 bg-emerald-500 hover:bg-emerald-400 text-[#001a1a] rounded-2xl font-black text-lg flex items-center justify-center gap-4 shadow-2xl shadow-emerald-500/30 transition-all hover:-translate-y-1 active:scale-95 group"
                 >
@@ -234,7 +234,7 @@ export default function QuranListPage() {
                 {filteredSurahs.map((surah) => (
                   <button
                     key={surah.number}
-                    onClick={() => setSelectedSurahId(surah.number)}
+                    onClick={() => router.push(`/quran/${surah.number}/`)}
                     className="group p-6 bg-white/[0.03] backdrop-blur-3xl border border-white/5 rounded-xl flex items-center justify-between transition-all duration-300 hover:-translate-y-1 shadow-2xl hover:border-emerald-500/30 text-left"
                   >
                     <div className="flex items-center space-x-5 flex-1">

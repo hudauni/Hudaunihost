@@ -3,11 +3,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target, Languages } from 'lucide-react';
+import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target, Languages, Copy, Palette, Download } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { ALQ_TRANSLATIONS, AYAH_COUNTS, TAFSIRS, fetchWbw, surahTafsirList, TAFSIR_BASE, type Word } from '@/lib/quranExtras';
+import { TajweedText, WordByWord, TajweedLegend, TafsirSheet, QuranScrubber } from '@/components/QuranExtras';
+import { isNativeApp, fsWrite } from '@/lib/homeSnap';
 
 interface Ayah {
   number: number;
@@ -36,6 +39,7 @@ const TRANSLATORS = [
   { id: '163', name: 'মাওলানা মুজিবুর রহমান', credit: 'উৎস: Quran.com' },
   { id: 'rwwad', name: 'রাওওয়াদ অনুবাদ কেন্দ্র', credit: 'প্রকাশক: Rowwad Translation Center • উৎস: QuranEnc.com • সংস্করণ ১.১.২' },
   { id: 'zakaria', name: 'ড. আবু বকর মুহাম্মাদ যাকারিয়া', credit: 'উৎস: QuranEnc.com • সংস্করণ ১.১.১ • [১] [২] চিহ্নগুলো মূল অনুবাদের টীকার নম্বর' },
+  ...ALQ_TRANSLATIONS,
 ];
 
 const BENGALI_SURAH_NAMES: Record<number, string> = {
@@ -89,7 +93,7 @@ export default function QuranClient() {
   // UI States
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList' | 'saved' | 'goal' | 'translator'>('main');
+  const [menuView, setMenuView] = useState<'main' | 'qari' | 'font' | 'surahList' | 'saved' | 'goal' | 'translator' | 'offline'>('main');
   const [selectedQari, setSelectedQari] = useState('ar.alafasy');
   const [selectedTranslator, setSelectedTranslator] = useState<string>(() => {
     try { const t = typeof window !== 'undefined' ? localStorage.getItem('quran_translator') : null; return t && TRANSLATORS.some((x) => x.id === t) ? t : '163'; } catch { return '163'; }
@@ -125,6 +129,34 @@ export default function QuranClient() {
   const todayKey = () => { const d = new Date(); return `quran_read_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const [lastRead, setLastRead] = useState<{ s: number; a: number } | null>(null);
 
+  // --- নতুন: তাজউইদ / শব্দে শব্দে / তাফসির ---
+  const [tajOn, setTajOn] = useState(false);
+  const [wbwOn, setWbwOn] = useState(false);
+  const [tajMap, setTajMap] = useState<Record<number, string[]>>({});
+  const [wbwMap, setWbwMap] = useState<Record<number, Word[][]>>({});
+  const [extraErr, setExtraErr] = useState('');
+  const [showLegend, setShowLegend] = useState(false);
+  const [tafsirAt, setTafsirAt] = useState<{ s: number; a: number } | null>(null);
+  const [tafEd, setTafEd] = useState<string>(TAFSIRS[0].id);
+  const [copied, setCopied] = useState('');
+  const [dlTaf, setDlTaf] = useState<Record<string, string>>({});
+  const tajReq = useRef<Set<number>>(new Set());
+  const wbwReq = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    try {
+      setTajOn(localStorage.getItem('quran_taj') === '1');
+      setWbwOn(localStorage.getItem('quran_wbw') === '1');
+      const te = localStorage.getItem('quran_tafsir'); if (te && TAFSIRS.some((x) => x.id === te)) setTafEd(te);
+    } catch {}
+  }, []);
+  const toggleTaj = () => { const v = !tajOn; setTajOn(v); setExtraErr(''); try { localStorage.setItem('quran_taj', v ? '1' : '0'); } catch {} };
+  const toggleWbw = () => { const v = !wbwOn; setWbwOn(v); setExtraErr(''); try { localStorage.setItem('quran_wbw', v ? '1' : '0'); } catch {} };
+  const changeTafEd = (v: string) => { setTafEd(v); try { localStorage.setItem('quran_tafsir', v); } catch {} };
+  const copyAyah = async (sNum: number, ayah: Ayah) => {
+    const t = `${ayah.text}\n\n${ayah.translation}\n\n— ${BENGALI_SURAH_NAMES[sNum]} ${sNum}:${ayah.number}`;
+    try { await navigator.clipboard.writeText(t); setCopied(`${sNum}-${ayah.number}`); setTimeout(() => setCopied(''), 1800); } catch {}
+  };
+
   useEffect(() => {
     try {
       setFavs(JSON.parse(localStorage.getItem('quran_favs') || '[]'));
@@ -145,6 +177,27 @@ export default function QuranClient() {
     return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {
+    if (!tajOn) return;
+    loadedSurahs.forEach((sr) => {
+      if (tajReq.current.has(sr.number)) return;
+      tajReq.current.add(sr.number);
+      fetch(`https://api.alquran.cloud/v1/surah/${sr.number}/quran-tajweed`).then((r) => r.json()).then((j) => {
+        const a = j?.data?.ayahs; if (!Array.isArray(a) || !a.length) throw new Error('x');
+        setTajMap((m) => ({ ...m, [sr.number]: a.map((x: any) => String(x.text || '')) }));
+      }).catch(() => { tajReq.current.delete(sr.number); setExtraErr('তাজউইদ রঙের ডেটা আনা যায়নি (ইন্টারনেট লাগবে)।'); });
+    });
+  }, [tajOn, loadedSurahs]);
+  useEffect(() => {
+    if (!wbwOn) return;
+    loadedSurahs.forEach((sr) => {
+      if (wbwReq.current.has(sr.number)) return;
+      wbwReq.current.add(sr.number);
+      fetchWbw(sr.number).then((w) => setWbwMap((m) => ({ ...m, [sr.number]: w })))
+        .catch(() => { wbwReq.current.delete(sr.number); setExtraErr('শব্দে শব্দে অর্থের ডেটা আনা যায়নি (ইন্টারনেট লাগবে)। পরে আবার চেষ্টা করুন।'); });
+    });
+  }, [wbwOn, loadedSurahs]);
+
   const toggleFav = (key: string) => {
     setFavs((prev) => {
       const n = prev.includes(key) ? prev.filter((k) => k !== key) : [key, ...prev];
@@ -157,6 +210,26 @@ export default function QuranClient() {
   const cycleRepeat = () => {
     const n = repeatMode === 'next' ? 'one' : repeatMode === 'one' ? 'once' : 'next';
     setRepeatMode(n); repeatRef.current = n; try { localStorage.setItem('quran_repeat', n); } catch {}
+  };
+
+  const scrubLabel = useCallback(() => {
+    const c = currentVisibleAyahRef.current;
+    return c ? `${BENGALI_SURAH_NAMES[c.sId] || ''} ${toBengaliNumber(c.sId)}:${toBengaliNumber(c.aId)}` : '';
+  }, []);
+
+  const downloadTafsir = async (ed: string) => {
+    setDlTaf((m) => ({ ...m, [ed]: '০%' }));
+    try {
+      const all: string[][] = [];
+      for (let n = 1; n <= 114; n++) {
+        const r = await fetch(`${TAFSIR_BASE}${ed}/${n}.json`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        all.push(surahTafsirList(await r.json(), AYAH_COUNTS[n - 1]));
+        if (n % 6 === 0) setDlTaf((m) => ({ ...m, [ed]: `${toBengaliNumber(Math.round((n / 114) * 100))}%` }));
+      }
+      await fsWrite(`huda_quran/taf_${ed}.json`, JSON.stringify(all));
+      setDlTaf((m) => ({ ...m, [ed]: 'ok' }));
+    } catch { setDlTaf((m) => ({ ...m, [ed]: 'err' })); }
   };
 
   const changeTranslator = (id: string) => {
@@ -686,7 +759,7 @@ export default function QuranClient() {
                 <div className="relative group">
                   <select
                     value={surahInput}
-                    onChange={(e) => setSurahInput(e.target.value)}
+                    onChange={(e) => { setSurahInput(e.target.value); setAyahInput(''); }}
                     className="w-[160px] bg-white/5 border border-white/10 rounded-lg pl-4 pr-10 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 font-bengali appearance-none cursor-pointer"
                   >
                     <option value="" className="bg-[#002b2b]">সুরা নির্বাচন</option>
@@ -701,13 +774,16 @@ export default function QuranClient() {
                   </div>
                 </div>
 
-                <input
-                  type="text"
-                  placeholder="আয়াত"
+                <select
                   value={ayahInput}
                   onChange={(e) => setAyahInput(e.target.value)}
-                  className="w-20 bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 font-bengali"
-                />
+                  className="w-24 bg-white/5 border border-white/10 rounded-lg px-2 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 font-bengali"
+                >
+                  <option value="" className="bg-[#002b2b]">আয়াত</option>
+                  {Array.from({ length: AYAH_COUNTS[(parseInt(fromBengaliNumber(surahInput)) || activeSurahId) - 1] || 0 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n} className="bg-[#002b2b]">{toBengaliNumber(n)}</option>
+                  ))}
+                </select>
 
                 <button type="submit" className="p-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 transition-colors shadow-lg">
                   <ArrowRight size={20} />
@@ -748,7 +824,7 @@ export default function QuranClient() {
             {/* Header */}
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-white font-bold font-bengali text-lg">
-                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : menuView === 'saved' ? 'প্রিয় ও শেষ পড়া' : menuView === 'goal' ? 'দৈনিক লক্ষ্য' : menuView === 'translator' ? 'অনুবাদ নির্বাচন' : 'সকল সুরা'}
+                {menuView === 'main' ? 'সেটিংস' : menuView === 'qari' ? 'ক্বারী নির্বাচন' : menuView === 'font' ? 'ফন্ট সাইজ' : menuView === 'saved' ? 'প্রিয় ও শেষ পড়া' : menuView === 'goal' ? 'দৈনিক লক্ষ্য' : menuView === 'translator' ? 'অনুবাদ নির্বাচন' : menuView === 'offline' ? 'অফলাইন সংরক্ষণ' : 'সকল সুরা'}
               </h3>
               <button onClick={() => setIsMenuOpen(false)} className="p-2 hover:bg-white/5 rounded-full text-white/40 transition-colors"><X size={20} /></button>
             </div>
@@ -789,6 +865,29 @@ export default function QuranClient() {
                     </div>
                     <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
                   </button>
+
+                  <button onClick={toggleWbw} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all">
+                    <div className="flex items-center space-x-3"><Languages size={18} className="text-emerald-500" /><span className="font-medium font-bengali">শব্দে শব্দে অর্থ</span></div>
+                    <span className={`text-xs font-bold font-bengali ${wbwOn ? 'text-emerald-400' : 'text-white/30'}`}>{wbwOn ? 'চালু' : 'বন্ধ'}</span>
+                  </button>
+
+                  <div className="w-full flex items-center justify-between p-4 bg-white/5 rounded-xl text-white">
+                    <button onClick={toggleTaj} className="flex items-center space-x-3 flex-1 text-left"><Palette size={18} className="text-emerald-500" /><span className="font-medium font-bengali">তাজউইদ রঙ</span></button>
+                    <button onClick={() => { setShowLegend(true); setIsMenuOpen(false); }} className="text-[10px] text-emerald-400 font-bengali underline mr-3">রঙ পরিচিতি</button>
+                    <button onClick={toggleTaj} className={`text-xs font-bold font-bengali ${tajOn ? 'text-emerald-400' : 'text-white/30'}`}>{tajOn ? 'চালু' : 'বন্ধ'}</button>
+                  </div>
+
+                  <button onClick={() => { setTafsirAt({ s: currentVisibleAyahRef.current?.sId || activeSurahId, a: currentVisibleAyahRef.current?.aId || 1 }); setIsMenuOpen(false); }} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all group">
+                    <div className="flex items-center space-x-3"><BookOpen size={18} className="text-emerald-500" /><span className="font-medium font-bengali">তাফসির (বর্তমান আয়াত)</span></div>
+                    <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
+                  </button>
+
+                  {isNativeApp() && (
+                    <button onClick={() => setMenuView('offline')} className="w-full flex items-center justify-between p-4 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-all group">
+                      <div className="flex items-center space-x-3"><Download size={18} className="text-emerald-500" /><span className="font-medium font-bengali">অফলাইন সংরক্ষণ (তাফসির)</span></div>
+                      <ChevronRight size={16} className="text-white/20 group-hover:text-emerald-500" />
+                    </button>
+                  )}
 
                   <button
                     onClick={() => setMenuView('font')}
@@ -896,6 +995,19 @@ export default function QuranClient() {
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {menuView === 'offline' && (
+                <div className="space-y-3 overflow-y-auto max-h-full pr-1">
+                  <button onClick={() => setMenuView('main')} className="text-emerald-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1 mb-2 hover:underline"><ChevronLeft size={14} /> Back to Menu</button>
+                  <p className="text-[11px] text-white/50 font-bengali leading-relaxed">তাফসির ফোনে সংরক্ষণ করলে নেট ছাড়াই অ্যাপের অফলাইন কুরআনে পড়া যাবে। প্রতিটি বড় (কয়েক MB), ওয়াইফাইয়ে নামানো ভালো।</p>
+                  {TAFSIRS.map((t) => (
+                    <button key={t.id} disabled={!!dlTaf[t.id] && dlTaf[t.id] !== 'ok' && dlTaf[t.id] !== 'err'} onClick={() => downloadTafsir(t.id)} className="w-full text-left p-3 rounded-xl bg-white/5 hover:bg-white/10 text-white disabled:opacity-70">
+                      <span className="block text-sm font-bengali">{t.name}</span>
+                      <span className="block text-[10px] font-bengali mt-1 text-emerald-300/70">{dlTaf[t.id] === 'ok' ? '✓ সংরক্ষিত' : dlTaf[t.id] === 'err' ? 'ব্যর্থ — আবার চাপুন' : dlTaf[t.id] ? `নামছে… ${dlTaf[t.id]}` : 'চাপুন — ফোনে নামান'}</span>
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -1074,6 +1186,8 @@ export default function QuranClient() {
                               <button onClick={() => toggleFav(ayahKey)} className={`p-2 lg:p-3 rounded-full transition-all ${favs.includes(ayahKey) ? 'bg-amber-400 text-black' : 'bg-white/10 text-white hover:bg-amber-400/80'}`} title="প্রিয় আয়াত">
                                 <Star size={isDesktop() ? 20 : 16} fill={favs.includes(ayahKey) ? 'currentColor' : 'none'} />
                               </button>
+                              <button onClick={() => setTafsirAt({ s: surah.number, a: ayah.number })} className="p-2 lg:p-3 rounded-full bg-white/10 text-white hover:bg-emerald-500 transition-all" title="তাফসির"><BookOpen size={isDesktop() ? 20 : 16} /></button>
+                              <button onClick={() => copyAyah(surah.number, ayah)} className={`p-2 lg:p-3 rounded-full transition-all ${copied === ayahKey ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`} title="কপি"><Copy size={isDesktop() ? 20 : 16} /></button>
                               <button
                                 onClick={() => playAyahAudio(ayah, surah.number)}
                                 className={`p-2 lg:p-3 rounded-full transition-all ${isPlaying ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`}
@@ -1083,7 +1197,13 @@ export default function QuranClient() {
                               </div>
                             </div>
 
-                            <p style={{ fontSize: `${arabicSize}px` }} className="text-white text-right leading-[1.5] font-serif dir-rtl pr-2">{ayah.text}</p>
+                            {wbwOn && wbwMap[surah.number]?.[ayah.number - 1]?.length ? (
+                              <WordByWord words={wbwMap[surah.number][ayah.number - 1]} size={arabicSize} bnSize={bengaliSize} />
+                            ) : (
+                              <p style={{ fontSize: `${arabicSize}px` }} className="text-white text-right leading-[1.5] font-serif dir-rtl pr-2">
+                                {tajOn && tajMap[surah.number]?.[ayah.number - 1] ? <TajweedText text={tajMap[surah.number][ayah.number - 1]} strip={ayah.number === 1 && !!surah.bismillah} /> : ayah.text}
+                              </p>
+                            )}
                             <p style={{ fontSize: `${bengaliSize}px` }} className="text-emerald-100/70 font-bengali leading-relaxed border-t border-white/5 lg:border-white/10 pt-4 lg:pt-6">{ayah.translation}</p>
                           </div>
                         );
@@ -1104,6 +1224,14 @@ export default function QuranClient() {
           </div>
         )}
       </main>
+
+      {extraErr && <div className="fixed bottom-4 left-4 right-14 z-[110] bg-red-900/90 text-red-100 text-xs font-bengali p-3 rounded-xl" onClick={() => setExtraErr('')}>{extraErr}</div>}
+      {showLegend && <TajweedLegend onClose={() => setShowLegend(false)} />}
+      {tafsirAt && (
+        <TafsirSheet s={tafsirAt.s} a={tafsirAt.a} count={AYAH_COUNTS[tafsirAt.s - 1]} sName={BENGALI_SURAH_NAMES[tafsirAt.s]} ed={tafEd} setEd={changeTafEd}
+          onGo={(a) => setTafsirAt({ s: tafsirAt.s, a })} onClose={() => setTafsirAt(null)} />
+      )}
+      {!loading && <QuranScrubber label={scrubLabel} />}
 
       <style jsx global>{`
         .qnight { background:#000 !important; }

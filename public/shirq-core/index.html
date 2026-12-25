@@ -751,6 +751,10 @@ async function shareInvite(){
   const inv=await loadInvite();
   if(!inv||!inv.message){toast('ইনভাইটেশন মেসেজ এখনো সেট করা হয়নি বা আনা যায়নি। একটু পরে আবার চেষ্টা করুন।');return}
   const text=fillInvite(inv.message,inv.whatsappLink,inv.appLink);
+  // ভেতরের ফ্রেমে অ্যাপের শেয়ার সুবিধা নেই — অভিভাবক পেজকে দিয়ে শেয়ার করানো
+  if(window.parent&&window.parent!==window&&!window.__HUDA_OFFLINE&&location.origin!=='null'){
+    try{window.parent.postMessage({huda:1,type:'share',text:text,title:'হুদা ইউনি'},location.origin);return}catch(e){}
+  }
   try{
     const C=window.Capacitor,Sh=C&&C.Plugins&&C.Plugins.Share;
     if(Sh&&Sh.share){await Sh.share({title:'হুদা ইউনি',text:text,dialogTitle:'ইনভাইটেশন শেয়ার করুন'});return}

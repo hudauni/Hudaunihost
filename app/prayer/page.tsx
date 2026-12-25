@@ -3,10 +3,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { ChevronLeft, MapPin, Bell, BellOff } from 'lucide-react';
-import { computeDay, fmt, ampmBn, bn, NAMES, DEFAULT_ADJUST, DIVISIONS, forbiddenRanges } from '@/lib/prayer';
+import { computeDay, fmt, ampmBn, bn, NAMES, DEFAULT_ADJUST, devTz, DIVISIONS, forbiddenRanges } from '@/lib/prayer';
 import { calendarLines, BN_MONTHS } from '@/lib/dates';
 import CalendarBar from '@/components/CalendarBar';
 import { getLoc, setLoc, detectLoc, type Loc } from '@/lib/loc';
+import { WORLD_CITIES } from '@/lib/cities';
 
 const ROWS: [string, string][] = [['sehri', 'সেহরি শেষ'], ['fajr', 'ফজর'], ['sunrise', 'সূর্যোদয়'], ['dhuhr', 'যোহর'], ['asr', 'আসর'], ['maghrib', 'মাগরিব / ইফতার'], ['isha', 'ইশা']];
 const ALARM_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -27,7 +28,7 @@ export default function PrayerPage() {
   }, []);
 
   const base = now || new Date();
-  const day = useMemo(() => computeDay(base, loc.lat, loc.lng, 6, DEFAULT_ADJUST), [base.toDateString(), loc]); // eslint-disable-line
+  const day = useMemo(() => computeDay(base, loc.lat, loc.lng, devTz(base), DEFAULT_ADJUST), [base.toDateString(), loc]); // eslint-disable-line
   const secs = now ? now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() : 0;
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
   const nextKey = order.find((k) => (day as any)[k] * 60 > secs) || 'fajr';
@@ -38,14 +39,24 @@ export default function PrayerPage() {
   const dim = new Date(mdate.getFullYear(), mdate.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: dim }, (_, i) => {
     const d = new Date(mdate.getFullYear(), mdate.getMonth(), i + 1);
-    return { d, t: computeDay(d, loc.lat, loc.lng, 6, DEFAULT_ADJUST), c: calendarLines(d, off) };
+    return { d, t: computeDay(d, loc.lat, loc.lng, devTz(d), DEFAULT_ADJUST), c: calendarLines(d, off) };
   });
 
   const pickDivision = (name: string) => {
     const dv = DIVISIONS.find((x) => x.name === name)!;
-    const l = { lat: dv.lat, lng: dv.lng, name: dv.name }; setLoc(l); setL(l);
+    const l = { lat: dv.lat, lng: dv.lng, name: dv.name }; setLoc(l, true); setL(l);
   };
-  const useGps = async () => { setMsg('লোকেশন খোঁজা হচ্ছে…'); const l = await detectLoc(); if (l) { setL(l); setMsg(''); } else setMsg('লোকেশন পাওয়া যায়নি — অনুমতি দিন বা বিভাগ বাছুন'); };
+  const pickCity = (name: string) => {
+    const c = WORLD_CITIES.find((x) => x.name === name); if (!c) return;
+    const l = { lat: c.lat, lng: c.lng, name: c.name }; setLoc(l, true); setL(l);
+  };
+  const [cLat, setCLat] = useState(''); const [cLng, setCLng] = useState(''); const [cName, setCName] = useState('');
+  const saveCustom = () => {
+    const lat = parseFloat(cLat), lng = parseFloat(cLng);
+    if (isNaN(lat) || isNaN(lng) || lat < -66 || lat > 66 || lng < -180 || lng > 180) { setMsg('অক্ষাংশ (-৬৬ থেকে ৬৬) ও দ্রাঘিমাংশ (-১৮০ থেকে ১৮০) সঠিকভাবে লিখুন'); return; }
+    const l = { lat, lng, name: cName.trim() || 'আমার নির্ধারিত স্থান' }; setLoc(l, true); setL(l); setMsg('সংরক্ষিত হয়েছে');
+  };
+  const useGps = async () => { setMsg('লোকেশন খোঁজা হচ্ছে…'); const l = await detectLoc(true); if (l) { setL(l); setMsg(''); } else setMsg('লোকেশন পাওয়া যায়নি — অনুমতি দিন বা বিভাগ বাছুন'); };
 
   const schedule = async (on: boolean) => {
     const cap = (window as any).Capacitor;
@@ -60,7 +71,7 @@ export default function PrayerPage() {
       const list: any[] = []; let id = 1;
       for (let i = 0; i < 7; i++) {
         const d = new Date(); d.setDate(d.getDate() + i);
-        const t = computeDay(d, loc.lat, loc.lng, 6, DEFAULT_ADJUST);
+        const t = computeDay(d, loc.lat, loc.lng, devTz(d), DEFAULT_ADJUST);
         for (const k of ALARM_KEYS) {
           const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0); at.setMinutes((t as any)[k]);
           if (at.getTime() > Date.now()) list.push({ id: id++, title: `${NAMES[k]}-এর ওয়াক্ত হয়েছে`, body: `${loc.name} • ${fmt((t as any)[k])}`, schedule: { at, allowWhileIdle: true } });
@@ -96,6 +107,21 @@ export default function PrayerPage() {
             <option value="">বিভাগ/শহর বাছুন</option>
             {DIVISIONS.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
           </select>
+          <select value={WORLD_CITIES.some((d) => d.name === loc.name) ? loc.name : ''} onChange={(e) => e.target.value && pickCity(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-sm mb-3">
+            <option value="">বিদেশের শহর বাছুন</option>
+            {WORLD_CITIES.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
+          </select>
+          <details className="mb-3 text-xs text-white/70">
+            <summary className="cursor-pointer text-cyan-300">তালিকায় না থাকলে নিজে লিখুন (অক্ষাংশ/দ্রাঘিমাংশ)</summary>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <input value={cLat} onChange={(e) => setCLat(e.target.value)} inputMode="decimal" placeholder="অক্ষাংশ (যেমন 51.5)" className="bg-black/40 border border-white/10 rounded-lg p-2" />
+              <input value={cLng} onChange={(e) => setCLng(e.target.value)} inputMode="decimal" placeholder="দ্রাঘিমাংশ (যেমন -0.12)" className="bg-black/40 border border-white/10 rounded-lg p-2" />
+              <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder="স্থানের নাম" className="col-span-2 bg-black/40 border border-white/10 rounded-lg p-2" />
+              <button onClick={saveCustom} className="col-span-2 bg-emerald-600 text-white rounded-lg p-2 font-bold">সংরক্ষণ করুন</button>
+            </div>
+            <p className="mt-1 text-white/40">গুগল ম্যাপে স্থান চেপে ধরলে অক্ষাংশ-দ্রাঘিমাংশ দেখা যায়।</p>
+          </details>
+          <p className="text-[11px] text-white/40 mb-2">সময় আপনার ফোনের টাইমজোন অনুযায়ী দেখানো হয়।</p>
           <p className="text-center text-white/60 text-xs">পরবর্তী ওয়াক্ত: <b className="text-white">{NAMES[nextKey]}</b> • বাকি <b className="text-cyan-300">{p2(hh)}:{p2(mm)}:{p2(ss)}</b></p>
           <div className="mt-3 divide-y divide-white/5">
             {ROWS.map(([k, n]) => (

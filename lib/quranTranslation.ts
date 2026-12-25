@@ -25,6 +25,17 @@ async function fetchLocalTranslation(key: string, surahId: string | number, expe
 
 export async function fetchBengaliTranslation(surahId: string | number, expected: number, translator: string = '163'): Promise<string[] | null> {
   if (LOCAL_TRANSLATIONS[translator]) return fetchLocalTranslation(LOCAL_TRANSLATIONS[translator], surahId, expected);
+  // AlQuran.cloud-এর অতিরিক্ত অনুবাদ (id: alq:<edition>)
+  if (translator.startsWith('alq:')) {
+    const ed = translator.slice(4);
+    try {
+      const j = await getJson(`https://api.alquran.cloud/v1/surah/${surahId}/${ed}`);
+      const a = j?.data?.ayahs || [];
+      const out = a.map((x: any) => clean(x?.text || ''));
+      if (out.length === expected && out.every((s: string) => s)) return out;
+    } catch {}
+    return null;
+  }
   // ১) quran.com (আগের মতোই, translation 163)
   try {
     const j = await getJson(`https://api.quran.com/api/v4/verses/by_chapter/${surahId}?translations=163&per_page=300`);

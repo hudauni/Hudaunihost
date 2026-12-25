@@ -50,6 +50,8 @@ const tanD = (x: number) => Math.tan(rad(x));
 const acosD = (x: number) => deg(Math.acos(Math.max(-1, Math.min(1, x))));
 
 /** আজকের (স্থানীয়) তারিখের জন্য সময়, মিনিট-since-midnight (UTC+6 ধরে নয়, স্থানীয় টাইমজোন tz ঘণ্টায়) */
+/** ফোনের টাইমজোন (ঘণ্টায়, ডিএসটিসহ) — বিদেশে থাকলেও সঠিক স্থানীয় সময় দেয় */
+export const devTz = (d: Date) => -d.getTimezoneOffset() / 60;
 export const ANGLES = { fajr: 18.4, isha: 18 };
 export function computeDay(date: Date, lat: number, lng: number, tz = 6, adj: Adjust = DEFAULT_ADJUST, offsetMin = 0, angles = ANGLES): DayTimes {
   const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
@@ -101,7 +103,7 @@ export function divisionOffset(lat: number, lng: number) {
 
 /** লোকেশন থেকে সরাসরি গণনা (নিজের কোঅর্ডিনেটে গণনা — আলাদা অফসেট লাগে না) */
 export function timesFor(date: Date, lat: number, lng: number, adj: Adjust = DEFAULT_ADJUST) {
-  return computeDay(date, lat, lng, 6, adj, 0);
+  return computeDay(date, lat, lng, devTz(date), adj, 0);
 }
 
 export const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];

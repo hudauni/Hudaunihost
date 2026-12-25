@@ -5,7 +5,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { once } from '@/lib/once';
 import { calendarLines } from '@/lib/dates';
-import { computeDay, fmt, ampmBn, DEFAULT_ADJUST } from '@/lib/prayer';
+import { computeDay, fmt, ampmBn, DEFAULT_ADJUST, devTz } from '@/lib/prayer';
 import { getLoc } from '@/lib/loc';
 import { islamicDay } from '@/lib/countdown';
 
@@ -33,7 +33,7 @@ export default function CalendarBar({ detail = false }: { detail?: boolean }) {
   // রমজান মাসে (হিজরি ৯ম মাস) সেহরি শেষ ও ইফতারের সময় দেখানো
   let ramadan: { sehri: number; iftar: number } | null = null;
   if (c.hijri && c.hijri.month === 9) {
-    const t = computeDay(iday, l.lat, l.lng, 6, DEFAULT_ADJUST);
+    const t = computeDay(iday, l.lat, l.lng, devTz(iday), DEFAULT_ADJUST);
     ramadan = { sehri: t.sehri, iftar: t.maghrib };
   }
   // তিন কলাম: বামে ইংরেজি, মাঝে আরবি তারিখ (সবচেয়ে বড়), ডানে বাংলা
