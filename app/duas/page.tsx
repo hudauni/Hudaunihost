@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Heart, Copy, Share2, BookOpen, Search, Sparkles, EyeOff, Minus, Plus, Check, Loader2, Play, Repeat, Repeat1, Library } from 'lucide-react';
+import { Heart, Copy, Share2, BookOpen, Search, Sparkles, EyeOff, Minus, Plus, Check, Loader2, Play, Repeat, Repeat1, Library, Volume2, VolumeX } from 'lucide-react';
+import { speakBn, stopSpeak } from '@/lib/tts';
 import { TafsirSheet } from '@/components/QuranExtras';
 import { AYAH_COUNTS, TAFSIRS } from '@/lib/quranExtras';
 import Navbar from '@/components/Navbar';
@@ -43,7 +44,7 @@ export default function DuaPage() {
     const k = key(d);
     if (pk === k && !loopRef.current) { loopRef.current = true; setLoopOn(true); return; }
     if (pk === k) { stopAudio(); return; }
-    stopAudio(); setPk(k);
+    stopAudio(); stopSpeak(); setSpk(''); setPk(k);
     const urls: string[] = [];
     for (let a = d.a; a <= Math.max(d.a, d.e); a++) urls.push(`https://everyayah.com/data/Alafasy_128kbps/${String(d.s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`);
     let i = 0;
@@ -55,6 +56,14 @@ export default function DuaPage() {
     };
     run();
   };
+  const [spk, setSpk] = useState('');
+  const speakDua = (d: Dua) => {
+    const k = key(d);
+    if (spk === k) { stopSpeak(); setSpk(''); return; }
+    stopAudio(); setSpk(k);
+    speakBn(d.bn, () => setSpk((c) => (c === k ? '' : c)), (m) => flash(m));
+  };
+  useEffect(() => () => stopSpeak(), []);
   const [tafAt, setTafAt] = useState<{ s: number; a: number } | null>(null);
   const [tafEd, setTafEd] = useState('bn-tafseer-ibn-e-kaseer');
   useEffect(() => { try { const e = localStorage.getItem('quran_tafsir'); if (e && TAFSIRS.some((x) => x.id === e)) setTafEd(e); } catch {} }, []);
@@ -133,6 +142,7 @@ export default function DuaPage() {
           <button onClick={() => copy(d)}>{copied === k ? <Check size={16} /> : <Copy size={16} />} {copied === k ? 'কপি হয়েছে' : 'কপি'}</button>
           <button onClick={() => shareCard(d)} disabled={busy === k}>{busy === k ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} কার্ড শেয়ার</button>
           <button onClick={() => playDua(d)} style={pk === k ? (loopOn ? { color: '#fbbf24' } : { color: '#34d399' }) : undefined}>{pk === k ? (loopOn ? <Repeat1 size={16} /> : <Repeat size={16} />) : <Play size={16} />} {pk === k ? (loopOn ? 'রিপিট চলছে' : 'রিপিট') : 'শুনুন'}</button>
+          <button onClick={() => speakDua(d)} style={spk === k ? { color: '#22d3ee' } : undefined}>{spk === k ? <VolumeX size={16} /> : <Volume2 size={16} />} {spk === k ? 'থামান' : 'অনুবাদ'}</button>
           <button onClick={() => setTafAt({ s: d.s, a: d.a })}><Library size={16} /> তাফসির</button>
           <Link href={`/quran/${d.s}/#ayah-${d.s}-${d.a}`}><BookOpen size={16} /> আয়াত</Link>
         </div>

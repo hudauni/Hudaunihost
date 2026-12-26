@@ -12,6 +12,7 @@ export default function AdminInvite() {
   const [message, setMessage] = useState('');
   const [whatsappLink, setWhatsappLink] = useState('');
   const [appLink, setAppLink] = useState(DEFAULT_APP_LINK);
+  const [ttsUrl, setTtsUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -36,6 +37,7 @@ export default function AdminInvite() {
           setMessage(d.message || '');
           setWhatsappLink(d.whatsappLink || '');
           setAppLink(d.appLink || DEFAULT_APP_LINK);
+          setTtsUrl(d.ttsUrl || '');
         }
       } catch (e) {
         console.error(e);
@@ -70,6 +72,7 @@ export default function AdminInvite() {
         message,
         whatsappLink: wl,
         appLink: al,
+        ttsUrl: ttsUrl.trim(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
       showAlert('success', 'সফল হয়েছে', 'সেভ করা হয়েছে।');
@@ -180,6 +183,13 @@ export default function AdminInvite() {
           <pre className="whitespace-pre-wrap break-words text-sm text-white/80 font-sans leading-relaxed bg-black/20 rounded-md p-4 border border-white/5 min-h-[80px]">
             {message ? fillInviteMessage(message, whatsappLink.trim(), appLink.trim()) : 'এখনো কোনো মেসেজ নেই।'}
           </pre>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold text-white mb-1">অনুবাদ পড়ে শোনানোর ভয়েস লিংক (ঐচ্ছিক)</label>
+          <input value={ttsUrl} onChange={(e) => setTtsUrl(e.target.value)} dir="ltr" placeholder="https://xxxx.workers.dev"
+            className="w-full bg-black/30 border border-white/10 rounded-md p-3 text-white text-sm" />
+          <p className="text-[11px] text-white/50 mt-1">Cloudflare Worker-এর লিংক। ফাঁকা রাখলে ফোনের নিজস্ব বাংলা ভয়েস চলবে।</p>
         </div>
 
         <button

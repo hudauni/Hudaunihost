@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Repeat1, Target, Languages, Copy, Palette, Download } from 'lucide-react';
+import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Repeat1, Volume2, VolumeX, Target, Languages, Copy, Palette, Download } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ALQ_TRANSLATIONS, AYAH_COUNTS, TAFSIRS, fetchWbw, surahTafsirList, TAFSIR_BASE, type Word } from '@/lib/quranExtras';
+import { speakBn, stopSpeak } from '@/lib/tts';
 import { TajweedText, WordByWord, TajweedLegend, TafsirSheet, QuranScrubber } from '@/components/QuranExtras';
 import { isNativeApp, fsWrite } from '@/lib/homeSnap';
 
@@ -407,6 +408,15 @@ export default function QuranClient() {
   }, []);
 
   // বোতাম: ১ম চাপ = চালু, ২য় চাপ = এই আয়াত বারবার (রিপিট), ৩য় চাপ = বন্ধ
+  const [speakKey, setSpeakKey] = useState('');
+  const toggleSpeak = (k: string, text: string) => {
+    if (speakKey === k) { stopSpeak(); setSpeakKey(''); return; }
+    try { audioRef.current?.pause(); } catch {}
+    setPlayingAyahKey(null);
+    setSpeakKey(k);
+    speakBn(text, () => setSpeakKey((c) => (c === k ? '' : c)), (m) => alert(m));
+  };
+  useEffect(() => () => stopSpeak(), []);
   const loopRef = useRef(false);
   const [loopOn, setLoopOn] = useState(false);
   const playAyahAudio = useCallback((ayah: Ayah, surahNum: number) => {
@@ -417,6 +427,7 @@ export default function QuranClient() {
       return;
     }
     loopRef.current = false; setLoopOn(false);
+    stopSpeak(); setSpeakKey('');
 
     if (audioRef.current) {
       audioRef.current.pause();
@@ -1197,6 +1208,7 @@ export default function QuranClient() {
                                 <Star size={isDesktop() ? 20 : 16} fill={favs.includes(ayahKey) ? 'currentColor' : 'none'} />
                               </button>
                               <button onClick={() => setTafsirAt({ s: surah.number, a: ayah.number })} className="p-2 lg:p-3 rounded-full bg-white/10 text-white hover:bg-emerald-500 transition-all" title="তাফসির"><BookOpen size={isDesktop() ? 20 : 16} /></button>
+                              <button onClick={() => toggleSpeak(ayahKey, ayah.translation)} className={`p-2 lg:p-3 rounded-full transition-all ${speakKey === ayahKey ? 'bg-cyan-400 text-black' : 'bg-white/10 text-white hover:bg-cyan-500'}`} title={speakKey === ayahKey ? 'অনুবাদ পড়া বন্ধ করুন' : 'বাংলা অনুবাদ শুনুন'}>{speakKey === ayahKey ? <VolumeX size={isDesktop() ? 20 : 16} /> : <Volume2 size={isDesktop() ? 20 : 16} />}</button>
                               <button onClick={() => copyAyah(surah.number, ayah)} className={`p-2 lg:p-3 rounded-full transition-all ${copied === ayahKey ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`} title="কপি"><Copy size={isDesktop() ? 20 : 16} /></button>
                               <button
                                 onClick={() => playAyahAudio(ayah, surah.number)}
