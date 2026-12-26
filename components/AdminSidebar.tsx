@@ -27,7 +27,9 @@ import { Timer,
   Smartphone,
   ClipboardCheck,
   LayoutGrid,
-  FolderTree
+  FolderTree,
+  Trophy,
+  Film
 } from 'lucide-react';
 
 const menuItems = [
@@ -53,10 +55,12 @@ const menuItems = [
   { name: 'মেম্বারশিপ ম্যানেজমেন্ট', href: '/admin/membership', icon: Award },
   { name: 'আল কুরআন', href: '/admin/quran', icon: BookOpen },
   { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'টপ ইউজার', href: '/admin/top-users', icon: Trophy },
   { name: 'নোটিফিকেশন', href: '/admin/notifications', icon: Bell },
   { name: 'ইনভাইটেশন ও গ্রুপ', href: '/admin/invite', icon: MessageCircle },
   { name: 'নোটিশ টিকার ও ক্যালেন্ডার', href: '/admin/ticker', icon: Megaphone },
   { name: 'কাউন্টডাউন', href: '/admin/countdown', icon: Timer },
+  { name: 'হোম পেজের ভিডিও', href: '/admin/home-videos', icon: Film },
   { name: 'ফন্ট ও লেখার রং', href: '/admin/theme', icon: Palette },
   { name: 'অ্যাপ আপডেট নোটিশ', href: '/admin/app-update', icon: Smartphone },
   { name: 'সার্কেলের পাশের বোতাম', href: '/admin/side-buttons', icon: CircleDot },

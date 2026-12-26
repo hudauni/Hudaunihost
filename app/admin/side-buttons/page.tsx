@@ -4,11 +4,14 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { CircleDot, Save, Loader2 } from 'lucide-react';
 import HudaSpinner from '@/components/HudaSpinner';
-import { SIDE_ICONS, DEFAULT_SIDE, mergeSide, SideConfig, SideBtn } from '@/lib/sideButtons';
+import { DEFAULT_SIDE, mergeSide, SideConfig, SideBtn, cleanCustom } from '@/lib/sideButtons';
+import { BtnIcon, IconPicker } from '@/components/ButtonIcon';
 
 const PAGES: { name: string; href: string }[] = [
   { name: 'আল কুরআন', href: '/quran' },
   { name: 'নামাজের সময়', href: '/prayer' },
+  { name: 'কুরআনের দোয়া', href: '/duas' },
+  { name: 'চলমান কাউন্টডাউন', href: '/countdowns' },
   { name: 'শির্ক ডিটেক্টর', href: '/shirq' },
   { name: 'রিপোর্টিং', href: '/shirq/report' },
   { name: 'কোর্সসমূহ', href: '/courses' },
@@ -53,14 +56,7 @@ function Editor({ title, v, set }: { title: string; v: SideBtn; set: (b: SideBtn
 
       <div>
         <label className="text-[12px] text-white/60">আইকন</label>
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-1">
-          {Object.entries(SIDE_ICONS).map(([k, { name, Icon }]) => (
-            <button key={k} type="button" onClick={() => set({ ...v, icon: k })}
-              className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[10px] ${v.icon === k ? 'border-emerald-400 bg-emerald-500/10' : 'border-white/10 bg-black/30'}`}>
-              <Icon size={20} className="text-amber-200" />{name}
-            </button>
-          ))}
-        </div>
+        <div className="mt-1"><IconPicker b={v} onChange={(n) => set(n)} /></div>
       </div>
     </section>
   );
@@ -68,10 +64,9 @@ function Editor({ title, v, set }: { title: string; v: SideBtn; set: (b: SideBtn
 
 function Preview({ b }: { b: SideBtn }) {
   if (!b.label.trim() && !b.href.trim()) return <div className="w-[70px] text-center text-[10px] text-white/30">(খালি)</div>;
-  const Icon = (SIDE_ICONS[b.icon] || SIDE_ICONS.star).Icon;
   return (
     <div className="w-[70px] flex flex-col items-center">
-      <span className="btn3d w-[52px] h-[52px] rounded-full flex items-center justify-center"><Icon size={22} className="text-amber-200" /></span>
+      <span className="btn3d w-[52px] h-[52px] rounded-full flex items-center justify-center"><BtnIcon b={b} size={22} /></span>
       <span className="mt-1.5 text-[11px] leading-tight font-bold text-amber-100/90 text-center break-words">{b.label}</span>
     </div>
   );
@@ -90,7 +85,7 @@ export default function AdminSideButtons() {
   const save = async () => {
     setSaving(true); setMsg('');
     try {
-      const clean = (b: SideBtn) => ({ label: b.label.trim(), href: b.href.trim(), icon: b.icon });
+      const clean = (b: SideBtn) => ({ label: b.label.trim(), href: b.href.trim(), icon: b.icon, custom: cleanCustom(b.custom) });
       const data = { left: clean(cfg.left), right: clean(cfg.right) };
       await setDoc(doc(db, 'settings', 'sideButtons'), { ...data, updatedAt: serverTimestamp() });
       try { localStorage.setItem('huda_side', JSON.stringify(data)); } catch {}

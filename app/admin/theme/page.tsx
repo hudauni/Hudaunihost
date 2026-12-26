@@ -6,7 +6,7 @@ import { Palette, Save, Loader2 } from 'lucide-react';
 import { FONTS, TEXT_COLORS, loadFont, applyTheme } from '@/lib/themeConfig';
 
 export default function AdminTheme() {
-  const [font, setFont] = useState('hind');
+  const [font, setFont] = useState('notoserif');
   const [text, setText] = useState('white');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

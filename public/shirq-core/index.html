@@ -53,6 +53,7 @@ h1{font-size:22px;margin:6px 0}h2{font-size:19px;margin:6px 0 8px}h3{font-size:1
 .cell.unmet{border-color:var(--hlb)}
 .ch{font-weight:600;margin-bottom:6px}
 .ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tkp{display:flex;gap:10px}.tk{flex:1;min-width:92px;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:6px 8px;cursor:pointer;font-family:inherit;color:var(--mut,#888)}.tk b{font-size:26px;line-height:1.1}.tk small{font-size:11px}.tk.yes.on{border-color:#16a34a;background:rgba(22,163,74,.16);color:#16a34a;box-shadow:inset 0 0 0 1px #16a34a}.tk.no.on{border-color:#dc2626;background:rgba(220,38,38,.14);color:#dc2626;box-shadow:inset 0 0 0 1px #dc2626}.tk:disabled{opacity:.6;cursor:default}html.emb .tk.yes.on{color:#4ade80}html.emb .tk.no.on{color:#f87171}html.emb .tk{color:#cbd5e1}
 .tick{width:52px;height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;font-size:26px;color:var(--brand);cursor:pointer;font-family:inherit}
 .tick.on{border-color:var(--brand);background:var(--brand2);box-shadow:inset 0 0 0 1px var(--brand)}
 .tick:disabled,.stp:disabled,.numi:disabled{opacity:.6;cursor:default}
@@ -452,7 +453,7 @@ function todayHTML(){
     h+='<button class="dchip'+(d===dn?' sel':'')+(fut?' fut':'')+(!fut&&!op?' lock':'')+(dayRec(S,m.monthKey,d)?' has':'')+(dt===S.today?' today':'')+'" data-act="selday" data-d="'+d+'"'+(fut?' disabled':'')+'>'+bn(d)+'</button>'}
   h+='</div>';
   const op=isOpen(S,m,dn),key=m.monthKey+'|'+dn;
-  if(!DR[key]){const r=dayRec(S,m.monthKey,dn);DR[key]={values:ITEMS.map((it,i)=>r&&r.values[i]?Number(r.values[i]):0),note:r?r.note:''}}
+  if(!DR[key]){const r=dayRec(S,m.monthKey,dn);DR[key]={values:ITEMS.map((it,i)=>r&&r.values[i]?Number(r.values[i]):0),note:r?r.note:'',saved:!!r,touched:[]}}
   const dr=DR[key];
   h+='<div class="card"><div class="top"><h2>'+bn(dn)+' নম্বর দিন · '+fdate(mdate(m,dn))+'</h2><span class="note">'+(op?'সম্পাদনাযোগ্য':'শুধু দেখা যাবে')+'</span></div>';
   if(!op)h+='<p class="note">এই দিনের পরিবর্তনের সময় (দিনের পর ৩ দিন; ২৮-৩০ নম্বর দিন মাস শেষের ৩ দিন পর পর্যন্ত) শেষ হয়ে গেছে।</p>';
@@ -478,7 +479,7 @@ function refreshStats(){
 function cellHTML(m,d,i,dr,op){
   const it=ITEMS[i],k=it[1],date=mdate(m,d);
   let c='<div class="cell"><div class="ch">'+bn(i+1)+'। '+it[0]+'</div><div class="ctrl">';
-  if(k==='t')c+='<button class="tick'+(dr.values[i]?' on':'')+'" data-act="tick" data-i="'+i+'"'+(op?'':' disabled')+'>'+(dr.values[i]?'✓':'')+'</button><span class="note">'+(it[3]?'সব দায়িত্ব পালিত হলে ✓':'✓ দিলে হয়েছে, ফাঁকা মানে হয়নি')+'</span>';
+  if(k==='t'){const v=dr.values[i]?1:0,no=!v&&(dr.touched&&dr.touched[i]||dr.saved);c+='<div class="tkp"><button class="tk yes'+(v?' on':'')+'" data-act="tick" data-i="'+i+'" data-v="1"'+(op?'':' disabled')+'><b>'+(v?'✓':'√')+'</b><small>কাজটি হয়েছে</small></button><button class="tk no'+(no?' on':'')+'" data-act="tick" data-i="'+i+'" data-v="0"'+(op?'':' disabled')+'><b>✕</b><small>কাজটি হয়নি</small></button></div>'+(it[3]?'<span class="note">সব দায়িত্ব পালিত হলে ✓</span>':'')}
   else if(k==='n')c+='<button class="stp" data-act="step" data-i="'+i+'" data-s="-1"'+(op?'':' disabled')+'>−</button><input class="numi" inputmode="decimal" data-draft="num" data-i="'+i+'" value="'+(dr.values[i]||0)+'"'+(op?'':' disabled')+'><button class="stp" data-act="step" data-i="'+i+'" data-s="1"'+(op?'':' disabled')+'>+</button>';
   else if(k==='a')c+='<span class="auto">'+bn(autoVal(S,i,date))+'</span><span class="note">স্বয়ংক্রিয় গণনা</span>';
   else{const r=dayRec(S,m.monthKey,d);c+='<span class="auto">'+(r&&r.onTime?'✓':'')+'</span><span class="note">'+(r?(r.onTime?'সময়মতো জমা হয়েছে':'দেরিতে সংরক্ষিত, তাই ফাঁকা'):(date===S.today?'এখন সংরক্ষণ করলে ✓ বসবে':'এখনো সংরক্ষিত নয়'))+'</span>'}
@@ -684,7 +685,7 @@ document.addEventListener('click',async e=>{
     const r=await api({action:'startMonth',id:S.student.id,mobile:S.student.mobile,monthKey:mk,dayNo:Number(en($('#hd').value))});
     if(applyState(r)){UI.showStart=false;UI.mk=mk;UI.sumMk=mk;UI.day=null;toast('মাস শুরু হয়েছে');render()}break}
   case 'selday':UI.day=+ds.d;render();break;
-  case 'tick':{const m=monthOf(S,UI.mk),dr=DR[m.monthKey+'|'+UI.day];dr.values[+ds.i]=dr.values[+ds.i]?0:1;render();break}
+  case 'tick':{const m=monthOf(S,UI.mk),dr=DR[m.monthKey+'|'+UI.day],i=+ds.i,want=+ds.v;dr.touched=dr.touched||[];if(want===1){dr.values[i]=dr.values[i]?0:1;dr.touched[i]=0}else{dr.values[i]=0;dr.touched[i]=dr.touched[i]?0:1}render();break}
   case 'step':{const m=monthOf(S,UI.mk),dr=DR[m.monthKey+'|'+UI.day],i=+ds.i;dr.values[i]=Math.max(0,Math.round(((Number(dr.values[i])||0)+Number(ds.s))*100)/100);render();break}
   case 'saveday':{const m=monthOf(S,UI.mk),key=m.monthKey+'|'+UI.day,dr=DR[key];
     if(await mut({action:'saveDay',monthKey:m.monthKey,day:UI.day,values:dr.values,note:dr.note})){delete DR[key];toast('রিপোর্ট সংরক্ষিত হয়েছে');render()}break}

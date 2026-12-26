@@ -39,7 +39,7 @@ html[data-apptext] .text-white { color: var(--app-text) !important; }
 
 
 /* ---------- উঁচু (এমবসড) বোতাম: চাপলে দেবে যায়, ছাড়লে একটু লাফিয়ে ফেরে ---------- */
-.btn3d {
+.btn3d, .emb {
   position: relative;
   background:
     radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0) 70%),
@@ -60,7 +60,7 @@ html[data-apptext] .text-white { color: var(--app-text) !important; }
   -webkit-tap-highlight-color: transparent;
   will-change: transform;
 }
-.btn3d:active {
+.btn3d:active, .emb:active {
   transform: translateY(5px) scale(0.94);
   box-shadow:
     0 1px 3px rgba(0,0,0,0.5),
@@ -69,5 +69,17 @@ html[data-apptext] .text-white { color: var(--app-text) !important; }
   transition-duration: 0.07s;
 }
 @media (hover: hover) {
-  .btn3d:hover { filter: brightness(1.12); }
+  .btn3d:hover, .emb:hover { filter: brightness(1.12); }
 }
+
+/* ছোট এমবসড ভাব (ক্যালেন্ডারের আরবি মাসের আকার ইত্যাদির জন্য) */
+.emb-pill {
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 75%),
+    linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.30) 100%),
+    rgba(0,0,0,0.45);
+  border: 1px solid rgba(252,211,77,0.75);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.45), 0 1px 0 rgba(0,0,0,0.3), inset 0 2px 2px rgba(255,255,255,0.45), inset 0 -4px 6px rgba(0,0,0,0.45), 0 0 10px rgba(251,191,36,0.18);
+}
+@keyframes cdFlip { 0% { transform: perspective(600px) rotateX(-88deg); opacity: 0; } 100% { transform: perspective(600px) rotateX(0); opacity: 1; } }
+.cd-flip { animation: cdFlip .6s cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }

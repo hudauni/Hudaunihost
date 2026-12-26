@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Target, Languages, Copy, Palette, Download } from 'lucide-react';
+import { ChevronLeft, Search, X, ArrowRight, MoreVertical, Play, Pause, User, CheckCircle2, AlertCircle, ChevronsDown, Type, Mic2, ChevronRight, BookOpen, Bookmark, BookmarkCheck, Loader2, ChevronDown, Star, Moon, Repeat, Repeat1, Target, Languages, Copy, Palette, Download } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
@@ -137,7 +137,7 @@ export default function QuranClient() {
   const [extraErr, setExtraErr] = useState('');
   const [showLegend, setShowLegend] = useState(false);
   const [tafsirAt, setTafsirAt] = useState<{ s: number; a: number } | null>(null);
-  const [tafEd, setTafEd] = useState<string>(TAFSIRS[0].id);
+  const [tafEd, setTafEd] = useState<string>(TAFSIRS.find((x) => x.id === 'bn-tafseer-ibn-e-kaseer')?.id || TAFSIRS[0].id);
   const [copied, setCopied] = useState('');
   const [dlTaf, setDlTaf] = useState<Record<string, string>>({});
   const tajReq = useRef<Set<number>>(new Set());
@@ -406,8 +406,17 @@ export default function QuranClient() {
     tryScroll();
   }, []);
 
+  // বোতাম: ১ম চাপ = চালু, ২য় চাপ = এই আয়াত বারবার (রিপিট), ৩য় চাপ = বন্ধ
+  const loopRef = useRef(false);
+  const [loopOn, setLoopOn] = useState(false);
   const playAyahAudio = useCallback((ayah: Ayah, surahNum: number) => {
     const key = `${surahNum}-${ayah.number}`;
+
+    if (playingAyahKey === key && !loopRef.current && audioRef.current) {
+      loopRef.current = true; setLoopOn(true); audioRef.current.loop = true;
+      return;
+    }
+    loopRef.current = false; setLoopOn(false);
 
     if (audioRef.current) {
       audioRef.current.pause();
@@ -434,6 +443,7 @@ export default function QuranClient() {
     }
 
     audio.onended = () => {
+      if (loopRef.current) { audio.currentTime = 0; audio.play().catch(() => {}); return; }
       if (repeatRef.current === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
       if (repeatRef.current === 'once') { setPlayingAyahKey(null); return; }
       setPlayingAyahKey(null);
@@ -1190,9 +1200,9 @@ export default function QuranClient() {
                               <button onClick={() => copyAyah(surah.number, ayah)} className={`p-2 lg:p-3 rounded-full transition-all ${copied === ayahKey ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`} title="কপি"><Copy size={isDesktop() ? 20 : 16} /></button>
                               <button
                                 onClick={() => playAyahAudio(ayah, surah.number)}
-                                className={`p-2 lg:p-3 rounded-full transition-all ${isPlaying ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white hover:bg-emerald-500'}`}
+                                title={isPlaying ? (loopOn ? 'রিপিট চলছে — বন্ধ করতে চাপুন' : 'রিপিট করতে চাপুন') : 'তেলাওয়াত শুনুন'} className={`p-2 lg:p-3 rounded-full transition-all ${isPlaying ? (loopOn ? 'bg-amber-400 text-black' : 'bg-emerald-500 text-white') : 'bg-white/10 text-white hover:bg-emerald-500'}`}
                               >
-                                {isPlaying ? <Pause size={isDesktop() ? 20 : 16} fill="currentColor"/> : <Play size={isDesktop() ? 20 : 16} fill="currentColor"/>}
+                                {isPlaying ? (loopOn ? <Repeat1 size={isDesktop() ? 20 : 16} /> : <Repeat size={isDesktop() ? 20 : 16} />) : <Play size={isDesktop() ? 20 : 16} fill="currentColor"/>}
                               </button>
                               </div>
                             </div>

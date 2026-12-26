@@ -18,7 +18,8 @@ import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, orderBy, getDocs, where, onSnapshot } from 'firebase/firestore';
 import { getCache, setCache } from '@/lib/cache';
-import { SIDE_ICONS, DEFAULT_SIDE, mergeSide, mergeQuick, SideConfig, SideBtn } from '@/lib/sideButtons';
+import { BtnIcon } from '@/components/ButtonIcon';
+import { DEFAULT_SIDE, mergeSide, mergeQuick, SideConfig, SideBtn } from '@/lib/sideButtons';
 
 import HudaSpinner from '@/components/HudaSpinner';
 // Lazy load heavy components
@@ -46,12 +47,11 @@ function MenuLink({ href, className, children }: { href: string; className?: str
 function SideRoundButton({ b }: { b: SideBtn }) {
   const cls = "w-[56px] flex flex-col items-center select-none";
   if (!b.label.trim() && !b.href.trim()) return <div className={cls} />;
-  const Icon = (SIDE_ICONS[b.icon] || SIDE_ICONS.star).Icon;
   const href = b.href.trim();
   const inner = (
     <>
       <span className="btn3d w-[48px] h-[48px] rounded-full flex items-center justify-center">
-        <Icon size={21} className="text-amber-200 drop-shadow" />
+        <BtnIcon b={b} size={21} />
       </span>
       <span className="mt-1.5 text-[10.5px] leading-tight font-bold text-amber-100/90 font-bengali text-center w-full break-words">{b.label}</span>
     </>

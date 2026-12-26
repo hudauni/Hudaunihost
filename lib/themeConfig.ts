@@ -1,6 +1,6 @@
 // অ্যাডমিন থেকে নির্বাচনযোগ্য ফন্ট ও লেখার রং (settings/theme)
 export const FONTS: { id: string; name: string; family: string; css: string }[] = [
-  { id: 'hind', name: 'হিন্দ শিলিগুড়ি (ডিফল্ট)', family: 'Hind Siliguri', css: 'Hind+Siliguri:wght@400;500;600;700' },
+  { id: 'hind', name: 'হিন্দ শিলিগুড়ি', family: 'Hind Siliguri', css: 'Hind+Siliguri:wght@400;500;600;700' },
   { id: 'anek', name: 'অনেক বাংলা (আধুনিক)', family: 'Anek Bangla', css: 'Anek+Bangla:wght@400..800' },
   { id: 'notosans', name: 'নোটো সান্স বেঙ্গলি (পরিষ্কার)', family: 'Noto Sans Bengali', css: 'Noto+Sans+Bengali:wght@400..800' },
   { id: 'notoserif', name: 'নোটো সেরিফ বেঙ্গলি (গম্ভীর)', family: 'Noto Serif Bengali', css: 'Noto+Serif+Bengali:wght@400..800' },

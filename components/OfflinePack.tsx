@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from 'react';
 import { isNativeApp, fsWrite, fsRead } from '@/lib/homeSnap';
+import { FONTS } from '@/lib/themeConfig';
 import { BENGALI_SURAH_NAMES } from '@/lib/surahNames';
 
 // অফলাইন প্যাক: (১) পুরো কুরআন (আরবি + বাংলা অনুবাদ) (২) রিপোর্ট ফর্মের পেজ — ফোনের ফাইলে জমে।
@@ -67,6 +68,31 @@ async function quranExtras() {
   if (okAll) localStorage.setItem('huda_qx', XV);
 }
 
+// ফন্ট প্যাক: অ্যাডমিনের নির্বাচিত ফন্ট ফোনে জমে, যাতে অফলাইনেও একই ফন্ট থাকে
+async function fontPack() {
+  let id = 'notoserif';
+  try { const t = JSON.parse(localStorage.getItem('huda_theme') || '{}'); if (t.font) id = t.font; } catch {}
+  const f = FONTS.find((x) => x.id === id);
+  if (!f) return;
+  const flag = 'huda_fontpack';
+  if (localStorage.getItem(flag) === id) return;
+  const cssTxt = await (await fetch(`https://fonts.googleapis.com/css2?family=${f.css}&display=swap`)).text();
+  const blocks = cssTxt.split('/*').slice(1).map((b) => '/*' + b);
+  const keep = blocks.filter((b) => /^\/\*\s*(bengali|latin)\s*\*\//.test(b));
+  if (!keep.length) throw new Error('font css');
+  let out = '';
+  for (const b of keep) {
+    const m = b.match(/url\((https:[^)]+)\)/);
+    if (!m) continue;
+    const buf = await (await fetch(m[1])).arrayBuffer();
+    const u8 = new Uint8Array(buf); let bin = '';
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, Array.from(u8.subarray(i, i + 0x8000)) as any);
+    out += b.replace(/\/\*[^*]*\*\//, '').replace(m[0], `url(data:font/woff2;base64,${btoa(bin)}) format('woff2')`) + '\n';
+  }
+  await fsWrite('huda_font.json', JSON.stringify({ id, family: f.family, css: out }));
+  localStorage.setItem(flag, id);
+}
+
 async function shirqCore() {
   const r = await fetch('/shirq-core/index.html', { cache: 'no-cache' });
   if (!r.ok) return;
@@ -83,6 +109,7 @@ export default function OfflinePack() {
     let stop = false;
     const t = setTimeout(async () => {
       if (stop || !navigator.onLine) return;
+      try { await fontPack(); } catch {}
       try { await shirqCore(); } catch {}
       await sleep(3000);
       if (stop || !navigator.onLine) return;

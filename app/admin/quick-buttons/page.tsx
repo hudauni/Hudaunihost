@@ -4,11 +4,14 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { LayoutGrid, Save, Loader2, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import HudaSpinner from '@/components/HudaSpinner';
-import { SIDE_ICONS, mergeQuick, MAX_QUICK, SideBtn } from '@/lib/sideButtons';
+import { SIDE_ICONS, mergeQuick, MAX_QUICK, SideBtn, cleanCustom } from '@/lib/sideButtons';
+import { BtnIcon, IconPicker } from '@/components/ButtonIcon';
 
 const PAGES: { name: string; href: string }[] = [
   { name: 'আল কুরআন', href: '/quran' },
   { name: 'নামাজের সময়', href: '/prayer' },
+  { name: 'কুরআনের দোয়া', href: '/duas' },
+  { name: 'চলমান কাউন্টডাউন', href: '/countdowns' },
   { name: 'শির্ক ডিটেক্টর', href: '/shirq' },
   { name: 'রিপোর্টিং', href: '/shirq/report' },
   { name: 'কোর্সসমূহ', href: '/courses' },
@@ -27,10 +30,9 @@ const PAGES: { name: string; href: string }[] = [
 ];
 
 function Mini({ b }: { b: SideBtn }) {
-  const Icon = (SIDE_ICONS[b.icon] || SIDE_ICONS.star).Icon;
   return (
     <div className="w-[64px] flex flex-col items-center">
-      <span className="btn3d w-[46px] h-[46px] rounded-full flex items-center justify-center"><Icon size={20} className="text-amber-200" /></span>
+      <span className="btn3d w-[46px] h-[46px] rounded-full flex items-center justify-center"><BtnIcon b={b} size={20} /></span>
       <span className="mt-1 text-[10px] leading-tight font-bold text-amber-100/90 text-center break-words w-full">{b.label || '—'}</span>
     </div>
   );
@@ -46,7 +48,7 @@ export default function AdminQuickButtons() {
     getDoc(doc(db, 'settings', 'quickButtons')).then((s) => {
       if (s.exists()) {
         const arr = Array.isArray((s.data() as any).items) ? (s.data() as any).items : [];
-        setItems(arr.map((x: any) => ({ label: String(x.label ?? ''), href: String(x.href ?? ''), icon: SIDE_ICONS[x.icon] ? x.icon : 'star' })));
+        setItems(arr.map((x: any) => ({ label: String(x.label ?? ''), href: String(x.href ?? ''), icon: SIDE_ICONS[x.icon] ? x.icon : 'star', custom: cleanCustom(x.custom) })));
       }
     }).finally(() => setLoading(false));
   }, []);
@@ -62,7 +64,7 @@ export default function AdminQuickButtons() {
   const save = async () => {
     setSaving(true); setMsg('');
     try {
-      const clean = items.map((b) => ({ label: b.label.trim(), href: b.href.trim(), icon: b.icon })).filter((b) => b.label || b.href);
+      const clean = items.map((b) => ({ label: b.label.trim(), href: b.href.trim(), icon: b.icon, custom: cleanCustom(b.custom) })).filter((b) => b.label || b.href);
       await setDoc(doc(db, 'settings', 'quickButtons'), { items: clean, updatedAt: serverTimestamp() });
       try { localStorage.setItem('huda_quick', JSON.stringify({ items: clean })); } catch {}
       setItems(mergeQuick({ items: clean }));
@@ -106,14 +108,7 @@ export default function AdminQuickButtons() {
             </select>
             <input value={b.href} dir="ltr" onChange={(e) => upd(i, { ...b, href: e.target.value.trim() })} placeholder="অথবা লিংক লিখুন: /courses অথবা https://..."
               className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-              {Object.entries(SIDE_ICONS).map(([k, { name, Icon }]) => (
-                <button key={k} type="button" onClick={() => upd(i, { ...b, icon: k })} title={name}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-[9px] ${b.icon === k ? 'border-emerald-400 bg-emerald-500/10' : 'border-white/10 bg-black/30'}`}>
-                  <Icon size={18} className="text-amber-200" />{name}
-                </button>
-              ))}
-            </div>
+            <IconPicker b={b} onChange={(n) => upd(i, n)} />
           </section>
         );
       })}

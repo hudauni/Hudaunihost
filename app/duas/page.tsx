@@ -1,7 +1,9 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Heart, Copy, Share2, BookOpen, Search, Sparkles, EyeOff, Minus, Plus, Check, Loader2 } from 'lucide-react';
+import { Heart, Copy, Share2, BookOpen, Search, Sparkles, EyeOff, Minus, Plus, Check, Loader2, Play, Repeat, Repeat1, Library } from 'lucide-react';
+import { TafsirSheet } from '@/components/QuranExtras';
+import { AYAH_COUNTS, TAFSIRS } from '@/lib/quranExtras';
 import Navbar from '@/components/Navbar';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -32,6 +34,31 @@ export default function DuaPage() {
   const [busy, setBusy] = useState(''); const [toast, setToast] = useState(''); const [copied, setCopied] = useState('');
   const [links, setLinks] = useState({ app: DEFAULT_APP_LINK, wa: '' });
   const [limit, setLimit] = useState(30);
+  // তেলাওয়াত: ১ম চাপ = চালু, ২য় = রিপিট, ৩য় = বন্ধ
+  const aud = useRef<HTMLAudioElement | null>(null); const loopRef = useRef(false);
+  const [pk, setPk] = useState(''); const [loopOn, setLoopOn] = useState(false);
+  const stopAudio = () => { const a = aud.current; if (a) { a.onended = null; a.onerror = null; a.pause(); a.src = ''; } aud.current = null; loopRef.current = false; setLoopOn(false); setPk(''); };
+  useEffect(() => () => stopAudio(), []); // eslint-disable-line
+  const playDua = (d: Dua) => {
+    const k = key(d);
+    if (pk === k && !loopRef.current) { loopRef.current = true; setLoopOn(true); return; }
+    if (pk === k) { stopAudio(); return; }
+    stopAudio(); setPk(k);
+    const urls: string[] = [];
+    for (let a = d.a; a <= Math.max(d.a, d.e); a++) urls.push(`https://everyayah.com/data/Alafasy_128kbps/${String(d.s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`);
+    let i = 0;
+    const run = () => {
+      const au = new Audio(urls[i]); aud.current = au;
+      au.onended = () => { i++; if (i >= urls.length) { if (loopRef.current) { i = 0; run(); } else stopAudio(); } else run(); };
+      au.onerror = () => { stopAudio(); flash('তেলাওয়াত চালানো যায়নি — ইন্টারনেট দেখুন'); };
+      au.play().catch(() => {});
+    };
+    run();
+  };
+  const [tafAt, setTafAt] = useState<{ s: number; a: number } | null>(null);
+  const [tafEd, setTafEd] = useState('bn-tafseer-ibn-e-kaseer');
+  useEffect(() => { try { const e = localStorage.getItem('quran_tafsir'); if (e && TAFSIRS.some((x) => x.id === e)) setTafEd(e); } catch {} }, []);
+  const changeTaf = (v: string) => { setTafEd(v); try { localStorage.setItem('quran_tafsir', v); } catch {} };
 
   useEffect(() => {
     const t = rd('dua_theme', 'gold'); if (t === 'gold' || t === 'night' || t === 'ivory') setTheme(t);
@@ -105,6 +132,8 @@ export default function DuaPage() {
           <button onClick={() => toggleFav(d)} style={favs.includes(k) ? { color: '#f87171' } : undefined}><Heart size={16} fill={favs.includes(k) ? 'currentColor' : 'none'} /> প্রিয়</button>
           <button onClick={() => copy(d)}>{copied === k ? <Check size={16} /> : <Copy size={16} />} {copied === k ? 'কপি হয়েছে' : 'কপি'}</button>
           <button onClick={() => shareCard(d)} disabled={busy === k}>{busy === k ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} কার্ড শেয়ার</button>
+          <button onClick={() => playDua(d)} style={pk === k ? (loopOn ? { color: '#fbbf24' } : { color: '#34d399' }) : undefined}>{pk === k ? (loopOn ? <Repeat1 size={16} /> : <Repeat size={16} />) : <Play size={16} />} {pk === k ? (loopOn ? 'রিপিট চলছে' : 'রিপিট') : 'শুনুন'}</button>
+          <button onClick={() => setTafAt({ s: d.s, a: d.a })}><Library size={16} /> তাফসির</button>
           <Link href={`/quran/${d.s}/#ayah-${d.s}-${d.a}`}><BookOpen size={16} /> আয়াত</Link>
         </div>
       </article>
@@ -160,6 +189,7 @@ export default function DuaPage() {
         <p className="dfoot">আরবি পাঠ কুরআনের মূল পাঠ থেকে যাচাই করা। যিকর ও প্রশংসা অংশে আছে আল্লাহর স্মরণ, ঘোষণা ও তাসবীহের আয়াত — যেগুলো সরাসরি “দোয়া” নয়।</p>
       </div>
       {toast && <div className="dtoast">{toast}</div>}
+      {tafAt && <TafsirSheet s={tafAt.s} a={tafAt.a} count={AYAH_COUNTS[tafAt.s - 1]} sName={BENGALI_SURAH_NAMES[tafAt.s]} ed={tafEd} setEd={changeTaf} onGo={(a) => setTafAt({ s: tafAt.s, a })} onClose={() => setTafAt(null)} />}
       <style jsx global>{`
         .dpage{min-height:100vh;color:var(--tx);background:radial-gradient(900px 520px at 50% -8%,var(--bg2),var(--bg1))}
         .dwrap{max-width:600px;margin:0 auto;padding:84px 14px 70px}
@@ -190,7 +220,7 @@ export default function DuaPage() {
         .dbn{font-size:15.5px;line-height:1.85;text-align:center;color:var(--tx)}
         .dhide{border:1px dashed var(--bd);border-radius:14px;color:var(--mut);text-align:center;padding:18px 8px;font-size:13px;margin:6px 0}
         .dtags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px}.dtags button{font-size:11px;border-radius:12px;padding:2px 10px;background:var(--chip);color:var(--mut);border:1px solid var(--bd)}
-        .dact{display:flex;justify-content:space-around;border-top:1px solid var(--bd);margin-top:6px;padding-top:6px}.dact button,.dact a{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--acc);padding:6px 4px}
+        .dact{display:flex;flex-wrap:wrap;justify-content:space-around;border-top:1px solid var(--bd);margin-top:6px;padding-top:6px}.dact button,.dact a{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--acc);padding:6px 4px}
         .dempty{text-align:center;color:var(--mut);padding:30px 10px;font-size:14px}.dmore{display:block;margin:6px auto;border:1px solid var(--on);color:var(--acc);border-radius:20px;padding:8px 20px;font-size:13px}
         .dfoot{margin:24px 8px 0;text-align:center;font-size:11.5px;color:var(--mut);line-height:1.7}
         .dtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;border-radius:18px;padding:10px 18px;font-size:13px;z-index:90;max-width:88%;text-align:center}

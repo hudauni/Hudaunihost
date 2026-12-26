@@ -8,6 +8,7 @@ import { calendarLines, BN_MONTHS } from '@/lib/dates';
 import CalendarBar from '@/components/CalendarBar';
 import { getLoc, setLoc, detectLoc, type Loc } from '@/lib/loc';
 import { WORLD_CITIES } from '@/lib/cities';
+import MapPicker from '@/components/MapPicker';
 
 const ROWS: [string, string][] = [['sehri', 'সেহরি শেষ'], ['fajr', 'ফজর'], ['sunrise', 'সূর্যোদয়'], ['dhuhr', 'যোহর'], ['asr', 'আসর'], ['maghrib', 'মাগরিব / ইফতার'], ['isha', 'ইশা']];
 const ALARM_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -56,6 +57,7 @@ export default function PrayerPage() {
     if (isNaN(lat) || isNaN(lng) || lat < -66 || lat > 66 || lng < -180 || lng > 180) { setMsg('অক্ষাংশ (-৬৬ থেকে ৬৬) ও দ্রাঘিমাংশ (-১৮০ থেকে ১৮০) সঠিকভাবে লিখুন'); return; }
     const l = { lat, lng, name: cName.trim() || 'আমার নির্ধারিত স্থান' }; setLoc(l, true); setL(l); setMsg('সংরক্ষিত হয়েছে');
   };
+  const [mapOpen, setMapOpen] = useState(false);
   const useGps = async () => { setMsg('লোকেশন খোঁজা হচ্ছে…'); const l = await detectLoc(true); if (l) { setL(l); setMsg(''); } else setMsg('লোকেশন পাওয়া যায়নি — অনুমতি দিন বা বিভাগ বাছুন'); };
 
   const schedule = async (on: boolean) => {
@@ -103,6 +105,7 @@ export default function PrayerPage() {
             <span className="flex items-center gap-1 text-emerald-300"><MapPin size={14} /> {loc.name}</span>
             <button onClick={useGps} className="text-cyan-300 text-xs underline">আমার অবস্থান ব্যবহার করুন</button>
           </div>
+          <button onClick={() => setMapOpen(true)} className="emb w-full rounded-xl py-3 mb-3 text-amber-200 font-bold text-sm flex items-center justify-center gap-2"><MapPin size={16} /> ম্যাপ থেকে নিজের লোকেশন বাছুন</button>
           <select value={DIVISIONS.some((d) => d.name === loc.name) ? loc.name : ''} onChange={(e) => e.target.value && pickDivision(e.target.value)} className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-sm mb-3">
             <option value="">বিভাগ/শহর বাছুন</option>
             {DIVISIONS.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
@@ -112,7 +115,7 @@ export default function PrayerPage() {
             {WORLD_CITIES.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
           </select>
           <details className="mb-3 text-xs text-white/70">
-            <summary className="cursor-pointer text-cyan-300">তালিকায় না থাকলে নিজে লিখুন (অক্ষাংশ/দ্রাঘিমাংশ)</summary>
+            <summary className="cursor-pointer text-cyan-300">অন্যভাবে: অক্ষাংশ/দ্রাঘিমাংশ নিজে লিখুন</summary>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <input value={cLat} onChange={(e) => setCLat(e.target.value)} inputMode="decimal" placeholder="অক্ষাংশ (যেমন 51.5)" className="bg-black/40 border border-white/10 rounded-lg p-2" />
               <input value={cLng} onChange={(e) => setCLng(e.target.value)} inputMode="decimal" placeholder="দ্রাঘিমাংশ (যেমন -0.12)" className="bg-black/40 border border-white/10 rounded-lg p-2" />
@@ -169,6 +172,7 @@ export default function PrayerPage() {
           সময়গুলো অ্যাপের ভেতরেই গণনা হয় (ইন্টারনেট ছাড়াও চলে)। ইসলামিক ফাউন্ডেশনের ঢাকা সারণির সাথে মিলিয়ে ঠিক করা হয়েছে; ১-২ মিনিট পার্থক্য হতে পারে। সতর্কতার জন্য স্থানীয় মসজিদের সময়সূচি দেখে নিন। হিজরি তারিখ বাংলাদেশের চাঁদ দেখার সিদ্ধান্তের উপর নির্ভরশীল।
         </p>
       </main>
+      {mapOpen && <MapPicker initial={loc} onClose={() => setMapOpen(false)} onPick={(l) => { setLoc(l, true); setL(l); }} />}
     </div>
   );
 }
